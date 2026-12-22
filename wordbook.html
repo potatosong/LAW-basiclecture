@@ -1449,7 +1449,7 @@ function resolveBlankResult(item,isCorrect){
     const fb=document.getElementById('blankFb');if(!fb)return;
     document.getElementById('blankInp')?.blur();
     const blank=getBlankInfo(item.examples[item._questionExIdx??0],item.word);
-    const whole=blank.split?` <span class="text-slate-500 font-bold">(전체 표현: ${escapeHtml(item.word)})</span>`:'';
+    const whole=blank.answer!==item.word?` <span class="text-slate-500 font-bold">(전체 표현: ${escapeHtml(item.word)})</span>`:'';
     if(isCorrect){
         fb.innerHTML=`<span class="text-emerald-600 font-black flex items-center justify-center gap-1.5"><i class="fa-solid fa-circle-check"></i> 정답!${whole}</span>`;
         const exText=blankReadMode==='word'?item.word:(item.examples[item._questionExIdx??0]||item.examples[0]||item.word);
@@ -2413,7 +2413,11 @@ function getBlankInfo(ex,word){
     ex=String(ex||'');
     const found=findWordSpans(ex,word);
     if(!found.length)return{spans:[],answer:word,form:word,split:false};
-    if(!found[0][2])return{spans:found,answer:word,form:ex.slice(found[0][0],found[0][1]),split:false};
+    const tokens=getPhraseTokens(word);
+    if(!found[0][2]){
+        const form=ex.slice(found[0][0],found[0][1]);
+        return{spans:found,answer:tokens.length===1&&!tokens[0].includes('/')?tokens[0]:form,form,split:false};
+    }
     const groups=[];
     found.forEach(h=>{
         const g=groups[groups.length-1];
@@ -2421,9 +2425,9 @@ function getBlankInfo(ex,word){
     });
     const group=groups.find(g=>g.some(h=>h[2].toLowerCase()!=='be'&&!FIXED_WORDS.has(h[2].toLowerCase())))||groups[0];
     const start=group[0][0],end=group[group.length-1][1],form=ex.slice(start,end);
-    const split=group.length<getPhraseTokens(word).length;
+    const split=group.length<tokens.length;
     const base=group.map(h=>h[2]).join(' ');
-    return{spans:[[start,end]],answer:split?(base.includes('/')?form:base):word,form,split};
+    return{spans:[[start,end]],answer:base.includes('/')?form:base,form,split};
 }
 function isBlankAnswerCorrect(input,item){
     const u=normalizeAnswer(input);if(!u)return false;
