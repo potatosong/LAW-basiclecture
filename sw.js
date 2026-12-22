@@ -8,7 +8,7 @@ const ASSETS = [
 
 self.addEventListener('install', e => {
   e.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(['./wordbook.html', './manifest.json']))
+    caches.open(CACHE_NAME).then(cache => cache.addAll(['./wordbook.html', './manifest.json', './wordbook-lemon.html', './manifest-lemon.json']))
   );
   self.skipWaiting();
 });
