@@ -1282,11 +1282,14 @@ ${item.examples[0]?`<div class="mt-4 pt-4 border-t border-slate-100 w-full max-w
         const ex=item.examples[exIdx];
         if(!ex){canvas.innerHTML=`<i class="fa-solid fa-circle-exclamation text-4xl text-amber-500 mb-3 block"></i><p class="text-base font-bold text-slate-800">등록된 예문이 없습니다.</p>`;return;}
         const exLabel=item.examples.length>1?`<span class="text-[10px] bg-teal-100 text-teal-700 px-2 py-0.5 rounded font-mono ml-1">${exIdx+1}번 예문</span>`:'';
-        let reg=new RegExp(escapeRegExp(item.word),'gi');let masked=ex.replace(reg,`<span class="mx-1 text-amber-600 font-mono underline font-bold">[ ________ ]</span>`);
-        if(masked===ex){const sr=new RegExp('\\b'+escapeRegExp(item.word.slice(0,4))+'\\w*','gi');masked=ex.replace(sr,`<span class="mx-1 text-amber-600 font-mono underline font-bold">[ ________ ]</span>`);}
+        const spans=findBlankSpans(ex,item.word);
+        const masked=replaceSpans(ex,spans,`<span class="mx-1 text-amber-600 font-mono underline font-bold whitespace-nowrap">[ ________ ]</span>`,escapeHtml);
+        const phraseTokens=getPhraseTokens(item.word);
+        const blankNote=spans.length===0?'예문에 이 단어가 그대로 나오지 않아요. 뜻을 보고 맞혀보세요.'
+            :(phraseTokens.length>1&&spans.length===phraseTokens.length)?`빈칸 ${spans.length}개를 이으면 하나의 표현이에요.`:'';
         const header=`<span class="text-xs font-extrabold text-teal-600 uppercase tracking-widest mb-2 block">🕳️ 빈칸을 맞혀보세요 ${exLabel}</span>
 <div class="text-base sm:text-lg font-medium text-slate-800 mb-3 max-w-lg leading-relaxed bg-slate-50 p-4 rounded-2xl border border-slate-200">"${masked}"</div>
-<div class="text-xs font-bold text-indigo-900 mb-5 bg-indigo-50 border border-indigo-200 px-3 py-2 rounded-xl">💡 힌트: ${item.meanings.join(', ')}</div>`;
+<div class="text-xs font-bold text-indigo-900 mb-5 bg-indigo-50 border border-indigo-200 px-3 py-2 rounded-xl">💡 힌트: ${item.meanings.join(', ')}</div>${blankNote?`<p class="text-xs text-slate-500 -mt-2 mb-4">${blankNote}</p>`:''}`;
         if(blankInputMode==='choice'){
             if(!item._blankChoices){
                 const pool=words.filter(w=>w.id!==item.id).map(w=>w.word);
@@ -1426,8 +1429,7 @@ function tapCheckNow(){
 function checkBlank(){
     clearTimeout(studyNextTimer);
     const item=studyList[studyIndex];
-    const u=document.getElementById('blankInp')?.value.trim().toLowerCase(),r=item.word.toLowerCase();
-    resolveBlankResult(item,u===r);
+    resolveBlankResult(item,isBlankAnswerCorrect(document.getElementById('blankInp')?.value,item));
 }
 function selectBlankChoice(idx,el){
     clearTimeout(studyNextTimer);
@@ -2336,17 +2338,81 @@ const IRREGULAR_WORD_FORMS={
     person:['people'],goose:['geese'],good:['better','best'],bad:['worse','worst'],
     far:['further','farther','furthest','farthest'],little:['less','least'],many:['more','most'],much:['more','most']
 };
-function blankOutWord(ex,word){
-    if(!word)return ex;
-    const lw=word.toLowerCase();
-    const variants=new Set([word]);
-    if(/e$/i.test(word))variants.add(word.slice(0,-1));
-    if(/[^aeiou]y$/i.test(word))variants.add(word.slice(0,-1)+'i');
-    const irregular=IRREGULAR_WORD_FORMS[lw];
-    if(irregular)irregular.forEach(f=>variants.add(f));
-    const re=new RegExp('\\b('+[...variants].map(escapeRegExp).join('|')+')\\w*','gi');
-    return ex.replace(re,()=>'_'.repeat(16));
+// ── 예문 빈칸 찾기 (예문빈칸 문제·학습지 공용) ──
+// "send off to"처럼 여러 단어로 된 표현이 예문에서 떨어져 있어도(send the contracts off to) 단어마다 빈칸으로 만든다.
+const EXTRA_IRREGULAR_FORMS={lay:['laid'],bind:['bound'],grind:['ground'],wind:['wound'],cling:['clung'],sting:['stung'],spring:['sprang','sprung'],breed:['bred'],bleed:['bled'],flee:['fled'],creep:['crept'],weave:['wove','woven'],strive:['strove','striven'],forbid:['forbade','forbidden'],blow:['blew','blown'],leap:['leapt'],lean:['leant']};
+const FIXED_WORDS=new Set('a an the to of in on at by for from with without into onto off up down out over under about as and or but not no than that through after before around away back along across against upon if so it'.split(' '));
+const PLACEHOLDER_WORDS=/^(~\S*|[-–—…]+|\.{2,}|A|B|sb|sth|smb|smth|somebody|someone|something|oneself|one's|sb's|someone's|somebody's)[.,]?$/;
+function normalizeAnswer(s){return String(s||'').toLowerCase().replace(/[‘’`]/g,"'").replace(/[~…]|\.{2,}/g,' ').replace(/\s+/g,' ').trim();}
+function getWordForms(token){
+    const t=token.toLowerCase();
+    if(FIXED_WORDS.has(t))return[t];
+    const forms=new Set([t]);
+    let irregular=[...(IRREGULAR_WORD_FORMS[t]||[]),...(EXTRA_IRREGULAR_FORMS[t]||[])];
+    const pre=t.match(/^(over|under|out|re|un|mis|with|fore|up)(\w{2,})$/);
+    if(!irregular.length&&pre)irregular=[...(IRREGULAR_WORD_FORMS[pre[2]]||[]),...(EXTRA_IRREGULAR_FORMS[pre[2]]||[])].map(f=>pre[1]+f);
+    irregular.forEach(f=>forms.add(f));
+    ["s","es","'s","ed","ing","er","est","ly"].forEach(x=>forms.add(t+x));
+    if(/e$/.test(t)){['d','r','st'].forEach(x=>forms.add(t+x));['ing','y'].forEach(x=>forms.add(t.slice(0,-1)+x));}
+    if(/ie$/.test(t))forms.add(t.slice(0,-2)+'ying');
+    if(/[^aeiou]y$/.test(t))['ies','ied','ier','iest','ily'].forEach(x=>forms.add(t.slice(0,-1)+x));
+    if(/[aeiou][bcdfgklmnprstvz]$/.test(t)){const d=t+(/c$/.test(t)?'k':t.slice(-1));['ed','ing','er','est'].forEach(x=>forms.add(d+x));}
+    if(/fe?$/.test(t))forms.add(t.replace(/fe?$/,'ves'));
+    return[...forms];
 }
+// 표현을 단어로 나눈다. "sb, ~, A" 같은 자리 표시는 빼고, "in/on"은 둘 다 허용
+function getPhraseTokens(phrase){
+    const all=phrase.replace(/[‘’`]/g,"'").replace(/\([^)]*\)|\[[^\]]*\]/g,' ').split(/\s+/).filter(Boolean);
+    const kept=all.length>1?all.filter(t=>!PLACEHOLDER_WORDS.test(t)):all;
+    return(kept.length?kept:all).map(t=>t.replace(/^[~.,!?"]+|[~.,!?"…]+$/g,'')).filter(Boolean);
+}
+// 빈칸으로 가릴 위치 [[시작,끝],...]. 예문에 단어가 없으면 빈 배열
+function findBlankSpans(ex,word){
+    const text=String(ex||'').replace(/[‘’`]/g,"'");
+    if(!text||!String(word||'').trim())return[];
+    const matchAll=(alts,tail)=>{
+        const re=new RegExp('(?<![A-Za-z0-9])(?:'+alts.sort((a,b)=>b.length-a.length).map(escapeRegExp).join('|')+')'+(tail||'')+'(?![A-Za-z0-9])','gi');
+        return[...text.matchAll(re)].map(m=>[m.index,m.index+m[0].length]);
+    };
+    const phrases=[...new Set([word,...String(word).split(/\s+\/\s+|[,;]/)])].map(getPhraseTokens).filter(t=>t.length);
+    let partial=[];
+    for(const tokens of phrases){
+        const hits=tokens.map(t=>matchAll(t.split('/').filter(Boolean).flatMap(getWordForms)));
+        if(tokens.length===1){if(hits[0].length)return hits[0];continue;}
+        // 순서대로 모두 나오는 조합 중 가장 가까이 모인 것
+        let best=null;
+        hits[0].forEach(first=>{
+            const seq=[first];
+            for(let i=1;i<hits.length;i++){
+                const next=hits[i].find(h=>h[0]>=seq[i-1][1]);
+                if(!next)return;
+                seq.push(next);
+            }
+            const len=seq[seq.length-1][1]-first[0];
+            if(!best||len<best.len)best={seq,len};
+        });
+        if(best)return best.seq;
+        const main=hits.filter((h,i)=>h.length&&!FIXED_WORDS.has(tokens[i].toLowerCase())).map(h=>h[0]);
+        if(main.length>partial.length)partial=main;
+    }
+    if(partial.length)return partial.sort((a,b)=>a[0]-b[0]).filter((s,i,a)=>!i||s[0]>=a[i-1][1]);
+    // 파생형(decide → decision)까지 넓혀서 한 번 더
+    const only=phrases[0]?.length===1?phrases[0][0]:'';
+    if(only.length>=4){const h=matchAll([only],'\\w*');return h.length?h:matchAll([only.slice(0,4)],'\\w*');}
+    return[];
+}
+function replaceSpans(ex,spans,blank,plain){
+    let out='',pos=0;
+    spans.forEach(([s,e])=>{out+=plain(ex.slice(pos,s))+blank;pos=e;});
+    return out+plain(ex.slice(pos));
+}
+function isBlankAnswerCorrect(input,item){
+    const u=normalizeAnswer(input);if(!u)return false;
+    const ex=item.examples[item._questionExIdx??0]||'';
+    const accepted=[item.word,getPhraseTokens(item.word).join(' '),findBlankSpans(ex,item.word).map(([s,e])=>ex.slice(s,e)).join(' ')];
+    return accepted.some(a=>normalizeAnswer(a)===u);
+}
+function blankOutWord(ex,word){return replaceSpans(ex,findBlankSpans(ex,word),'_'.repeat(16),s=>s);}
 function confirmGenerateWorksheet(){
     const ids=[...document.querySelectorAll('.worksheet-folder-check:checked')].map(el=>el.value);
     if(ids.length===0){alert("폴더를 하나 이상 선택하세요.");return;}
