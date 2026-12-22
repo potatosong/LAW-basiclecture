@@ -1199,11 +1199,10 @@ ${item.examples[0]?`<div class="mt-4 pt-4 border-t border-slate-100 w-full max-w
         const ex=item.examples[exIdx];
         if(!ex){canvas.innerHTML=`<i class="fa-solid fa-circle-exclamation text-4xl text-amber-500 mb-3 block"></i><p class="text-base font-bold text-slate-800">등록된 예문이 없습니다.</p>`;return;}
         const exLabel=item.examples.length>1?`<span class="text-[10px] bg-teal-100 text-teal-700 px-2 py-0.5 rounded font-mono ml-1">${exIdx+1}번 예문</span>`:'';
-        const spans=findBlankSpans(ex,item.word);
-        const masked=replaceSpans(ex,spans,`<span class="mx-1 text-amber-600 font-mono underline font-bold whitespace-nowrap">[ ________ ]</span>`,escapeHtml);
-        const phraseTokens=getPhraseTokens(item.word);
-        const blankNote=spans.length===0?'예문에 이 단어가 그대로 나오지 않아요. 뜻을 보고 맞혀보세요.'
-            :(phraseTokens.length>1&&spans.length===phraseTokens.length)?`빈칸 ${spans.length}개를 이으면 하나의 표현이에요.`:'';
+        const blank=getBlankInfo(ex,item.word);
+        const masked=replaceSpans(ex,blank.spans,`<span class="mx-1 text-amber-600 font-mono underline font-bold whitespace-nowrap">[ ________ ]</span>`,escapeHtml);
+        const blankNote=blank.spans.length===0?'예문에 이 단어가 그대로 나오지 않아요. 뜻을 보고 맞혀보세요.'
+            :blank.split?'빈칸에 들어갈 말만 입력하세요.':'';
         const header=`<span class="text-xs font-extrabold text-teal-600 uppercase tracking-widest mb-2 block">🕳️ 빈칸을 맞혀보세요 ${exLabel}</span>
 <div class="text-base sm:text-lg font-medium text-slate-800 mb-3 max-w-lg leading-relaxed bg-slate-50 p-4 rounded-2xl border border-slate-200">"${masked}"</div>
 <div class="text-xs font-bold text-indigo-900 mb-5 bg-indigo-50 border border-indigo-200 px-3 py-2 rounded-xl">💡 힌트: ${item.meanings.join(', ')}</div>${blankNote?`<p class="text-xs text-slate-500 -mt-2 mb-4">${blankNote}</p>`:''}`;
@@ -1211,9 +1210,9 @@ ${item.examples[0]?`<div class="mt-4 pt-4 border-t border-slate-100 w-full max-w
             if(!item._blankChoices){
                 const pool=words.filter(w=>w.id!==item.id).map(w=>w.word);
                 const distractors=[...new Set([...pool,...FALLBACK_WORDS])]
-                    .filter(w=>w&&w.toLowerCase()!==item.word.toLowerCase())
+                    .filter(w=>w&&w.toLowerCase()!==item.word.toLowerCase()&&w.toLowerCase()!==blank.answer.toLowerCase())
                     .sort(()=>Math.random()-0.5).slice(0,3);
-                item._blankChoices=[{text:item.word,correct:true},...distractors.map(w=>({text:w,correct:false}))].sort(()=>Math.random()-0.5);
+                item._blankChoices=[{text:blank.answer,correct:true},...distractors.map(w=>({text:w,correct:false}))].sort(()=>Math.random()-0.5);
             }
             const btns=item._blankChoices.map((c,idx)=>`<button onclick="selectBlankChoice(${idx},this)" class="choice-btn bg-slate-50 hover:bg-teal-50/60 border border-slate-200 p-3.5 rounded-2xl text-sm font-bold text-slate-700 transition">${escapeHtml(c.text)}</button>`).join('');
             canvas.innerHTML=`${header}
@@ -1366,8 +1365,10 @@ function selectBlankChoice(idx,el){
 function resolveBlankResult(item,isCorrect){
     const fb=document.getElementById('blankFb');if(!fb)return;
     document.getElementById('blankInp')?.blur();
+    const blank=getBlankInfo(item.examples[item._questionExIdx??0],item.word);
+    const whole=blank.split?` <span class="text-slate-500 font-bold">(전체 표현: ${escapeHtml(item.word)})</span>`:'';
     if(isCorrect){
-        fb.innerHTML=`<span class="text-emerald-600 font-black flex items-center justify-center gap-1.5"><i class="fa-solid fa-circle-check"></i> 정답!</span>`;
+        fb.innerHTML=`<span class="text-emerald-600 font-black flex items-center justify-center gap-1.5"><i class="fa-solid fa-circle-check"></i> 정답!${whole}</span>`;
         const exText=blankReadMode==='word'?item.word:(item.examples[item._questionExIdx??0]||item.examples[0]||item.word);
         // TTS 끝난 후 이동
         if('speechSynthesis' in window){
@@ -1381,7 +1382,7 @@ function resolveBlankResult(item,isCorrect){
         }
     } else {
         addWrongWord(item);
-        fb.innerHTML=`<span class="text-rose-600">오답 — 정답: <strong class="underline font-mono">${item.word}</strong></span>`;
+        fb.innerHTML=`<span class="text-rose-600">오답 — 정답: <strong class="underline font-mono">${escapeHtml(blank.answer)}</strong>${whole}</span>`;
         scheduleStudyAdvance(1400);
     }
 }
@@ -2260,10 +2261,10 @@ const IRREGULAR_WORD_FORMS={
     far:['further','farther','furthest','farthest'],little:['less','least'],many:['more','most'],much:['more','most']
 };
 // ── 예문 빈칸 찾기 (예문빈칸 문제·학습지 공용) ──
-// "send off to"처럼 여러 단어로 된 표현이 예문에서 떨어져 있어도(send the contracts off to) 단어마다 빈칸으로 만든다.
-const EXTRA_IRREGULAR_FORMS={lay:['laid'],bind:['bound'],grind:['ground'],wind:['wound'],cling:['clung'],sting:['stung'],spring:['sprang','sprung'],breed:['bred'],bleed:['bled'],flee:['fled'],creep:['crept'],weave:['wove','woven'],strive:['strove','striven'],forbid:['forbade','forbidden'],blow:['blew','blown'],leap:['leapt'],lean:['leant']};
+// 표현이 예문에서 떨어져 있으면(send the contracts off to) 핵심 단어 쪽(send)만 빈칸으로 만들고 나머지(off to)는 그대로 보여 준다.
+const EXTRA_IRREGULAR_FORMS={slay:['slew','slain'],lay:['laid'],bind:['bound'],grind:['ground'],wind:['wound'],cling:['clung'],sting:['stung'],spring:['sprang','sprung'],breed:['bred'],bleed:['bled'],flee:['fled'],creep:['crept'],weave:['wove','woven'],strive:['strove','striven'],forbid:['forbade','forbidden'],blow:['blew','blown'],leap:['leapt'],lean:['leant']};
 const FIXED_WORDS=new Set('a an the to of in on at by for from with without into onto off up down out over under about as and or but not no than that through after before around away back along across against upon if so it'.split(' '));
-const PLACEHOLDER_WORDS=/^(~\S*|[-–—…]+|\.{2,}|A|B|sb|sth|smb|smth|somebody|someone|something|oneself|one's|sb's|someone's|somebody's)[.,]?$/;
+const PLACEHOLDER_WORDS=/^(~\S*|[-–—…]+(?:ing|ed)?|\(?v-?ing\)?|\.{2,}|A|B|sb|sth|smb|smth|somebody|someone|something|oneself|one's|sb's|someone's|somebody's)[.,]?$/;
 function normalizeAnswer(s){return String(s||'').toLowerCase().replace(/[‘’`]/g,"'").replace(/[~…]|\.{2,}/g,' ').replace(/\s+/g,' ').trim();}
 function getWordForms(token){
     const t=token.toLowerCase();
@@ -2284,11 +2285,12 @@ function getWordForms(token){
 // 표현을 단어로 나눈다. "sb, ~, A" 같은 자리 표시는 빼고, "in/on"은 둘 다 허용
 function getPhraseTokens(phrase){
     const all=phrase.replace(/[‘’`]/g,"'").replace(/\([^)]*\)|\[[^\]]*\]/g,' ').split(/\s+/).filter(Boolean);
+    if(all.length>1&&/^to$/i.test(all[0]))all.shift(); // "to give in"의 to
     const kept=all.length>1?all.filter(t=>!PLACEHOLDER_WORDS.test(t)):all;
     return(kept.length?kept:all).map(t=>t.replace(/^[~.,!?"]+|[~.,!?"…]+$/g,'')).filter(Boolean);
 }
-// 빈칸으로 가릴 위치 [[시작,끝],...]. 예문에 단어가 없으면 빈 배열
-function findBlankSpans(ex,word){
+// 예문에서 표현의 단어들이 나오는 위치 [[시작,끝,단어],...]. 없으면 빈 배열
+function findWordSpans(ex,word){
     const text=String(ex||'').replace(/[‘’`]/g,"'");
     if(!text||!String(word||'').trim())return[];
     const matchAll=(alts,tail)=>{
@@ -2312,8 +2314,8 @@ function findBlankSpans(ex,word){
             const len=seq[seq.length-1][1]-first[0];
             if(!best||len<best.len)best={seq,len};
         });
-        if(best)return best.seq;
-        const main=hits.filter((h,i)=>h.length&&!FIXED_WORDS.has(tokens[i].toLowerCase())).map(h=>h[0]);
+        if(best)return best.seq.map((h,i)=>[...h,tokens[i]]);
+        const main=hits.map((h,i)=>h.length&&!FIXED_WORDS.has(tokens[i].toLowerCase())?[...h[0],tokens[i]]:null).filter(Boolean);
         if(main.length>partial.length)partial=main;
     }
     if(partial.length)return partial.sort((a,b)=>a[0]-b[0]).filter((s,i,a)=>!i||s[0]>=a[i-1][1]);
@@ -2327,13 +2329,31 @@ function replaceSpans(ex,spans,blank,plain){
     spans.forEach(([s,e])=>{out+=plain(ex.slice(pos,s))+blank;pos=e;});
     return out+plain(ex.slice(pos));
 }
+// 빈칸 문제 정보: spans=가릴 위치, answer=정답(기본형), form=예문에 쓰인 형태, split=표현의 일부만 빈칸인지
+function getBlankInfo(ex,word){
+    ex=String(ex||'');
+    const found=findWordSpans(ex,word);
+    if(!found.length)return{spans:[],answer:word,form:word,split:false};
+    if(!found[0][2])return{spans:found,answer:word,form:ex.slice(found[0][0],found[0][1]),split:false};
+    const groups=[];
+    found.forEach(h=>{
+        const g=groups[groups.length-1];
+        if(g&&!ex.slice(g[g.length-1][1],h[0]).trim())g.push(h);else groups.push([h]);
+    });
+    const group=groups.find(g=>g.some(h=>h[2].toLowerCase()!=='be'&&!FIXED_WORDS.has(h[2].toLowerCase())))||groups[0];
+    const start=group[0][0],end=group[group.length-1][1],form=ex.slice(start,end);
+    const split=group.length<getPhraseTokens(word).length;
+    const base=group.map(h=>h[2]).join(' ');
+    return{spans:[[start,end]],answer:split?(base.includes('/')?form:base):word,form,split};
+}
 function isBlankAnswerCorrect(input,item){
     const u=normalizeAnswer(input);if(!u)return false;
-    const ex=item.examples[item._questionExIdx??0]||'';
-    const accepted=[item.word,getPhraseTokens(item.word).join(' '),findBlankSpans(ex,item.word).map(([s,e])=>ex.slice(s,e)).join(' ')];
+    const info=getBlankInfo(item.examples[item._questionExIdx??0],item.word);
+    const accepted=[info.answer,info.form];
+    if(!info.split)accepted.push(getPhraseTokens(item.word).join(' '));
     return accepted.some(a=>normalizeAnswer(a)===u);
 }
-function blankOutWord(ex,word){return replaceSpans(ex,findBlankSpans(ex,word),'_'.repeat(16),s=>s);}
+function blankOutWord(ex,word){return replaceSpans(ex,getBlankInfo(ex,word).spans,'_'.repeat(16),s=>s);}
 function confirmGenerateWorksheet(){
     const ids=[...document.querySelectorAll('.worksheet-folder-check:checked')].map(el=>el.value);
     if(ids.length===0){alert("폴더를 하나 이상 선택하세요.");return;}
