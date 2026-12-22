@@ -1,0 +1,23 @@
+{
+  "name": "레몬 영단어장",
+  "short_name": "레몬 단어장",
+  "description": "나만의 영단어 학습 앱",
+  "start_url": "./wordbook-lemon.html",
+  "display": "standalone",
+  "background_color": "#fffef2",
+  "theme_color": "#ffe633",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icons/lemon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icons/lemon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "id": "./wordbook-lemon.html"
+}

@@ -1,0 +1,2344 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>레몬 영단어장</title>
+    <link rel="manifest" href="./manifest-lemon.json">
+    <link rel="icon" type="image/png" sizes="32x32" href="./icons/lemon-32.png">
+    <link rel="apple-touch-icon" href="./icons/lemon-180.png">
+    <meta name="theme-color" content="#ffe633">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="레몬 영단어장">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // 레몬 테마: indigo 자리에 레몬색을 넣는다. 배경은 밝은 레몬, 글자·아이콘은 읽히도록 짙은 레몬.
+        tailwind.config = { theme: { extend: {
+            colors: { lemon: { DEFAULT:'#ffe633', side:'#fff6a3', cream:'#fffef2', line:'#f0df6a', ink:'#3f3300' } },
+            backgroundColor: { indigo: { 50:'#fffbd1', 100:'#fff5a0', 500:'#ffec5c', 600:'#ffe633', 700:'#fbd914' } },
+            textColor: { indigo: { 300:'#9a7f00', 400:'#b59500', 500:'#8a7100', 600:'#7a6400', 700:'#665300', 800:'#524300', 900:'#3d3200' } },
+            borderColor: { indigo: { 100:'#fdf0a0', 200:'#f7e36b', 300:'#efd63c', 400:'#e3c61a', 500:'#d4b106', 600:'#c9a800' } },
+            ringColor: { indigo: { 400:'#f5d90a', 500:'#f0d000' } },
+            accentColor: { indigo: { 600:'#d4b106' } }
+        } } };
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+        .animate-fade-in { animation: fadeIn 0.2s ease-out; }
+        @keyframes molePop { 0%{transform:translateY(60%) scale(0.7);opacity:0;} 60%{transform:translateY(-8%) scale(1.05);opacity:1;} 100%{transform:translateY(0) scale(1);opacity:1;} }
+        .animate-mole-pop { animation: molePop 0.25s ease-out; }
+        html, body { height: 100%; overflow: hidden; }
+        #app { display: flex; height: 100vh; overflow: hidden; }
+        #sidebar { width: 272px; flex-shrink: 0; display: flex; flex-direction: column; height: 100%; transition: width 0.3s ease, opacity 0.3s ease; overflow: hidden; }
+        #sidebar.collapsed { width: 0; opacity: 0; }
+        #mainArea { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+        .drag-over { outline: 2px dashed #d4b106; outline-offset: -2px; background: #fffbd1 !important; }
+        @media (max-width: 767px) {
+            #sidebar { position: fixed; top: 0; left: 0; bottom: 0; z-index: 100; width: 272px !important; opacity: 1 !important; transform: translateX(-100%); transition: transform 0.3s ease; }
+            #sidebar.open { transform: translateX(0); }
+            #overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:99; }
+            #overlay.show { display: block; }
+        }
+        #worksheetViewOverlay { position: fixed; inset: 0; background: #fff; z-index: 300; overflow-y: auto; color: #1e293b; font-family: 'Malgun Gothic', Arial, sans-serif; }
+        #worksheetViewOverlay.hidden { display: none; }
+        #worksheetViewOverlay .wsv-toolbar { position: sticky; top: 0; background: #fff; padding: 12px 20px; border-bottom: 1px solid #e2e8f0; display: flex; gap: 8px; z-index: 2; }
+        #worksheetViewOverlay .wsv-body { padding: 24px 32px; max-width: 900px; margin: 0 auto; }
+        #worksheetViewOverlay h1 { font-size: 20px; margin-bottom: 4px; }
+        #worksheetViewOverlay .sub { font-size: 12px; color: #64748b; margin-bottom: 20px; }
+        #worksheetViewOverlay table { width: 100%; border-collapse: collapse; }
+        #worksheetViewOverlay th { text-align: left; font-size: 12px; color: #64748b; font-weight: 700; padding: 8px 10px; border-bottom: 2px solid #1e293b; }
+        #worksheetViewOverlay th.word, #worksheetViewOverlay td.word { width: 200px; }
+        #worksheetViewOverlay th.meaning-col, #worksheetViewOverlay td.meaning-col { width: 240px; }
+        #worksheetViewOverlay td { padding: 14px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+        #worksheetViewOverlay td.word { font-size: 18px; font-weight: 800; }
+        #worksheetViewOverlay td.meaning-col { font-size: 14px; font-weight: 700; color: #1e293b; }
+        #worksheetViewOverlay .no { color: #8a7100; margin-right: 6px; }
+        #worksheetViewOverlay .ex { font-size: 14px; color: #334155; margin: 4px 0; letter-spacing: 0.5px; }
+        #worksheetViewOverlay .ex.ex-spell { margin: 16px 0; line-height: 1.9; }
+        #worksheetViewOverlay .ex.empty { color: #cbd5e1; }
+        #worksheetViewOverlay .wsv-btn { background: #ffe633; color: #3f3300; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13px; }
+        #worksheetViewOverlay .wsv-btn.close { background: #64748b; }
+        #worksheetViewOverlay .answer-page { margin-top: 40px; padding-top: 24px; border-top: 3px dashed #cbd5e1; }
+        @media print {
+            html, body { height: auto !important; overflow: visible !important; }
+            body > *:not(#worksheetViewOverlay) { display: none !important; }
+            #worksheetViewOverlay { position: static !important; overflow: visible !important; height: auto !important; }
+            #worksheetViewOverlay .wsv-toolbar { display: none !important; }
+            #worksheetViewOverlay .answer-page { page-break-before: always; border-top: none; margin-top: 0; padding-top: 0; }
+        }
+    </style>
+</head>
+<body class="font-sans text-slate-800 bg-lemon-cream antialiased">
+
+<div id="overlay" onclick="closeSidebar()"></div>
+
+<div id="syncToast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[200] bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-full shadow-xl flex items-center gap-2">
+    <span id="syncDot" class="w-2 h-2 rounded-full bg-yellow-400"></span>
+    <span id="syncMsg">동기화 중...</span>
+</div>
+
+<div id="moveModal" class="hidden fixed inset-0 bg-black/60 z-[150] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm">
+        <h3 class="font-extrabold text-slate-800 mb-1">폴더로 이동</h3>
+        <p id="moveWordLabel" class="text-xs text-slate-500 mb-4"></p>
+        <div id="moveFolderList" class="space-y-1.5 max-h-64 overflow-y-auto"></div>
+        <button onclick="closeMoveModal()" class="mt-4 w-full bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-xl text-sm font-bold transition">취소</button>
+    </div>
+</div>
+
+<div id="moveFolderModal" class="hidden fixed inset-0 bg-black/60 z-[150] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm">
+        <h3 class="font-extrabold text-slate-800 mb-1">폴더 이동</h3>
+        <p id="moveFolderLabel" class="text-xs text-slate-500 mb-4"></p>
+        <div id="moveFolderDestList" class="space-y-1.5 max-h-64 overflow-y-auto"></div>
+        <button onclick="closeMoveFolderModal()" class="mt-4 w-full bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-xl text-sm font-bold transition">취소</button>
+    </div>
+</div>
+
+<div id="worksheetModal" class="hidden fixed inset-0 bg-black/60 z-[150] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md">
+        <h3 class="font-extrabold text-slate-800 mb-1">학습지 생성</h3>
+        <p class="text-xs text-slate-500 mb-3">폴더를 하나 이상 선택하세요 (복수 선택 가능)</p>
+        <div id="worksheetFolderList" class="space-y-1.5 max-h-52 overflow-y-auto border border-slate-100 rounded-xl p-2"></div>
+
+        <div class="mt-4">
+            <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">학습지 유형</div>
+            <label class="flex items-center gap-2 text-sm text-slate-700 py-1 cursor-pointer">
+                <input type="radio" name="worksheetMode" value="example" checked> 단어 + 예문형
+            </label>
+            <label class="flex items-center gap-2 text-sm text-slate-700 py-1 cursor-pointer">
+                <input type="radio" name="worksheetMode" value="spelling"> 철자 쓰기형 (뜻·예문 보고 단어 쓰기)
+            </label>
+        </div>
+
+        <label class="flex items-center gap-2 text-sm text-slate-700 mt-3 cursor-pointer">
+            <input type="checkbox" id="worksheetRandomCheck"> 랜덤 순서로 출제
+        </label>
+        <label class="flex items-center gap-2 text-sm text-slate-700 mt-1.5 cursor-pointer">
+            <input type="checkbox" id="worksheetAnswerCheck"> 정답 페이지 함께 출력
+        </label>
+        <label class="flex items-center gap-2 text-sm text-slate-700 mt-1.5 cursor-pointer">
+            <input type="checkbox" id="worksheetExcludeMemorizedCheck"> 암기된 단어 제외
+        </label>
+
+        <div class="flex gap-2 mt-5">
+            <button onclick="closeWorksheetModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-xl text-sm font-bold transition">취소</button>
+            <button onclick="confirmGenerateWorksheet()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-lemon-ink py-2.5 rounded-xl text-sm font-bold transition">생성하기</button>
+        </div>
+    </div>
+</div>
+
+<div id="worksheetViewOverlay" class="hidden">
+    <div class="wsv-toolbar">
+        <button onclick="closeWorksheetView()" class="wsv-btn close"><i class="fa-solid fa-xmark"></i> 닫기</button>
+        <button onclick="window.print()" class="wsv-btn"><i class="fa-solid fa-print"></i> 인쇄하기</button>
+    </div>
+    <div class="wsv-body" id="worksheetViewBody"></div>
+</div>
+
+<div id="bulkAddModal" class="hidden fixed inset-0 bg-black/60 z-[150] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <h3 class="font-extrabold text-slate-800 mb-1">AI로 단어 일괄 추가</h3>
+        <p class="text-xs text-slate-500 mb-3">단어장 사진을 AI(Claude, ChatGPT, Gemini 등)에 보내고 아래 프롬프트로 받은 JSON을 붙여넣거나 파일로 업로드하세요.</p>
+
+        <button onclick="copyBulkAddPrompt()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold py-2 rounded-xl mb-3 flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-copy"></i> AI 프롬프트 복사하기
+        </button>
+
+        <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">추가할 폴더</label>
+        <select id="bulkAddFolderSelect" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm mb-3 bg-slate-50"></select>
+
+        <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">JSON 붙여넣기 또는 파일 업로드</label>
+        <input type="file" accept=".json,.txt" onchange="handleBulkAddFile(event)" class="text-xs mb-2">
+        <textarea id="bulkAddTextarea" rows="8" placeholder='[{"word":"engage","meanings":["참가하다"],"synonyms":[""],"examples":["She engaged in the discussion."],"extraForms":""}]' class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono mb-4"></textarea>
+
+        <div class="flex gap-2">
+            <button onclick="closeBulkAddModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-xl text-sm font-bold transition">취소</button>
+            <button onclick="confirmBulkAdd()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-lemon-ink py-2.5 rounded-xl text-sm font-bold transition">추가하기</button>
+        </div>
+    </div>
+</div>
+
+<div id="app">
+    <aside id="sidebar" class="bg-lemon-side text-slate-700 border-r border-lemon-line">
+        <div class="p-4 border-b border-lemon-line flex items-center gap-3 shrink-0">
+            <div class="bg-indigo-600 text-lemon-ink p-2 rounded-xl text-lg shadow-lg shrink-0"><i class="fa-solid fa-swatchbook"></i></div>
+            <div class="flex-1 min-w-0">
+                <h1 class="text-sm font-bold text-slate-900">레몬 영단어장</h1>
+                <span class="text-[10px] text-indigo-600 font-mono flex items-center gap-1.5">
+                    <span id="syncDot2" class="w-1.5 h-1.5 rounded-full bg-yellow-400 inline-block"></span>
+                    <span id="syncLabel">연결 중...</span>
+                </span>
+            </div>
+            <button onclick="closeSidebar()" class="md:hidden text-slate-500 hover:text-slate-900 p-1 shrink-0"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-3">
+            <div id="statsMenuItem" onclick="selectView('stats')"
+                class="flex items-center gap-2.5 p-2.5 rounded-xl cursor-pointer mb-1 transition hover:bg-lemon/60 text-slate-600 hover:text-slate-900">
+                <i class="fa-solid fa-chart-bar text-sm text-indigo-500"></i>
+                <span class="text-xs font-bold">검색 &amp; 학습 통계</span>
+            </div>
+            <div onclick="openWorksheetModal()"
+                class="flex items-center gap-2.5 p-2.5 rounded-xl cursor-pointer mb-3 transition hover:bg-lemon/60 text-slate-600 hover:text-slate-900">
+                <i class="fa-solid fa-print text-sm text-rose-500"></i>
+                <span class="text-xs font-bold">학습지 생성</span>
+            </div>
+            <div class="w-full h-px bg-lemon-line mb-3"></div>
+
+            <div class="flex justify-between items-center mb-2 px-1">
+                <span class="text-[10px] font-bold text-slate-600 uppercase tracking-wider">폴더 목록</span>
+                <button onclick="addRootFolder()" class="text-indigo-500 hover:text-indigo-800 text-[11px] flex items-center gap-1 font-bold">
+                    <i class="fa-solid fa-folder-plus"></i> 추가
+                </button>
+            </div>
+            <ul id="folderTreeArea" class="space-y-1" ondragover="event.preventDefault()" ondrop="handleRootAreaDrop(event)"></ul>
+        </div>
+
+        <div class="p-3 border-t border-lemon-line space-y-2 shrink-0">
+            <button onclick="addRootFolder()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-lemon-ink px-3 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-plus"></i> 새 메인 폴더
+            </button>
+            <button onclick="openBulkAddModal()" class="w-full bg-white hover:bg-lemon-cream text-slate-700 text-xs py-2 rounded-xl font-medium transition border border-lemon-line flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-wand-magic-sparkles text-amber-600"></i> AI로 단어 일괄 추가
+            </button>
+            <button onclick="setGeminiKey()" class="hidden w-full bg-white hover:bg-lemon-cream text-slate-600 hover:text-amber-600 text-xs py-2 rounded-xl font-medium transition border border-lemon-line flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-key text-amber-600"></i> Gemini API 키 설정
+            </button>
+        </div>
+    </aside>
+
+    <div id="mainArea" class="bg-lemon-cream">
+        <header class="bg-white border-b border-slate-200 shadow-sm shrink-0">
+            <div class="px-3 py-2.5 flex items-center gap-2">
+                <button onclick="toggleSidebar()" class="bg-slate-100 hover:bg-indigo-50 text-slate-600 border border-slate-200 p-2.5 rounded-xl transition shrink-0"><i class="fa-solid fa-bars"></i></button>
+                <div class="relative flex-1">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i class="fa-solid fa-magnifying-glass text-sm"></i></span>
+                    <input type="text" id="searchInput" placeholder="영단어 검색 (뜻여러개: / 구분)"
+                        onkeydown="if(event.key==='Enter') searchMeaning()"
+                        class="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition font-medium">
+                </div>
+                <button onclick="speakInputText()" class="hidden sm:flex bg-slate-100 hover:bg-slate-200 text-slate-700 p-2.5 rounded-xl border border-slate-200 transition shrink-0">
+                    <i class="fa-solid fa-volume-high text-indigo-600"></i>
+                </button>
+                <button onclick="searchMeaning()" class="bg-indigo-600 hover:bg-indigo-700 text-lemon-ink px-4 py-2.5 rounded-xl text-sm font-semibold shadow-md transition shrink-0">
+                    <span class="hidden sm:inline">뜻 검색</span>
+                    <i class="fa-solid fa-magnifying-glass sm:hidden"></i>
+                </button>
+            </div>
+            <div id="searchResultArea" class="px-3 max-w-4xl"></div>
+        </header>
+
+        <div class="bg-white border-b border-slate-200 px-3 py-2 shrink-0 select-none">
+            <!-- 모바일: CURRENT FOLDER 표시 -->
+            <div class="sm:hidden mb-2">
+                <span class="text-[10px] font-bold text-indigo-600 uppercase tracking-wider">Current Folder</span>
+                <h2 id="currentFolderNameMobile" class="font-extrabold text-slate-800 text-lg leading-tight"></h2>
+            </div>
+            <!-- 툴바 버튼: 모바일에서 flex-wrap, PC에서 한줄 -->
+            <div class="flex flex-wrap items-center gap-1.5">
+                <h2 id="currentFolderName" class="font-extrabold text-slate-700 text-sm shrink-0 mr-1 hidden sm:block max-w-[160px] truncate"></h2>
+                <button onclick="openStudyModal()" class="bg-gradient-to-r from-lemon to-amber-300 text-lemon-ink px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold shadow transition flex items-center gap-1 whitespace-nowrap">
+                    <i class="fa-solid fa-gamepad text-amber-700 text-xs"></i> 학습 센터
+                </button>
+                <button onclick="openGameCenterModal()" class="bg-gradient-to-r from-fuchsia-600 to-rose-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold shadow transition flex items-center gap-1 whitespace-nowrap">
+                    <i class="fa-solid fa-dice text-amber-200 text-xs"></i> 게임 센터
+                </button>
+                <button onclick="toggleHideExtra()" id="hideExtraBtn" class="bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition whitespace-nowrap flex items-center gap-1">
+                    <i class="fa-solid fa-file-circle-plus text-purple-500 text-xs"></i> 부가정보
+                </button>
+                <button onclick="toggleHideMemorized()" id="hideMemBtn" class="bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition whitespace-nowrap flex items-center gap-1">
+                    <i class="fa-solid fa-eye text-emerald-500 text-xs"></i> 암기숨김
+                </button>
+                <button onclick="toggleBlurMode()" id="blurBtn" class="bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition whitespace-nowrap flex items-center gap-1">
+                    <i class="fa-solid fa-eye-slash text-slate-400 text-xs"></i> 뜻가리기
+                </button>
+                <button onclick="toggleSortMode()" id="sortBtn" class="bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition whitespace-nowrap flex items-center gap-1">
+                    <i class="fa-solid fa-arrow-down-9-1 text-slate-400 text-xs"></i> 최신순
+                </button>
+                <button id="playAllBtn" onclick="playAllWords()" class="bg-teal-600 hover:bg-teal-700 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold shadow transition flex items-center gap-1 whitespace-nowrap">
+                    <i class="fa-solid fa-play text-xs"></i> 연속발음
+                </button>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-2 sm:p-4">
+            <div id="wordsView">
+                <div id="wordListArea" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-4"></div>
+            </div>
+
+            <div id="statsView" class="hidden space-y-5">
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                    <h3 class="font-extrabold text-slate-700 mb-3 flex items-center gap-2"><i class="fa-solid fa-magnifying-glass text-indigo-500"></i> 단어 검색</h3>
+                    <input type="text" id="wordFilterInput" placeholder="단어 또는 뜻으로 전체 검색..."
+                        oninput="renderFilteredWords()"
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 transition font-medium">
+                    <div id="filteredWordResults" class="mt-3 space-y-2"></div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                    <h3 class="font-extrabold text-slate-700 mb-4 flex items-center gap-2"><i class="fa-solid fa-chart-bar text-indigo-500"></i> 학습 통계</h3>
+                    <div class="grid grid-cols-3 gap-3 mb-5">
+                        <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3 text-center">
+                            <div class="text-2xl font-black text-indigo-700" id="statTotal">0</div>
+                            <div class="text-[11px] font-bold text-indigo-500 mt-0.5">전체 단어</div>
+                        </div>
+                        <div class="bg-emerald-50 border border-emerald-100 rounded-xl p-3 text-center">
+                            <div class="text-2xl font-black text-emerald-700" id="statMemorized">0</div>
+                            <div class="text-[11px] font-bold text-emerald-500 mt-0.5">암기 완료</div>
+                        </div>
+                        <div class="bg-amber-50 border border-amber-100 rounded-xl p-3 text-center">
+                            <div class="text-2xl font-black text-amber-700" id="statRate">0%</div>
+                            <div class="text-[11px] font-bold text-amber-500 mt-0.5">달성률</div>
+                        </div>
+                    </div>
+                    <div id="statFolderTable" class="space-y-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 학습 모달 -->
+<div id="studyModal" class="fixed inset-0 bg-slate-950/95 z-50 hidden flex flex-col justify-between p-4 md:p-10 select-none backdrop-blur-md text-white">
+    <div class="max-w-4xl mx-auto w-full flex flex-wrap justify-between items-center gap-2 border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2 flex-wrap">
+            <span class="bg-indigo-600 text-lemon-ink font-mono text-xs px-3 py-1.5 rounded-full font-bold" id="studyProgress">1 / 10</span>
+            <span id="retryBadge" class="hidden bg-amber-600 font-mono text-xs px-3 py-1.5 rounded-full font-bold"></span>
+            <button onclick="toggleShuffleMode()" id="studyShuffleBtn" class="bg-slate-900 border border-slate-800 text-slate-400 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+                <i class="fa-solid fa-shuffle"></i> <span>랜덤: OFF</span>
+            </button>
+            <button onclick="toggleAutoAdvance()" id="autoAdvanceBtn" class="bg-slate-900 border border-slate-800 text-slate-400 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5" title="정답 후 자동으로 다음 단어로 넘어갈지 여부">
+                <i class="fa-solid fa-forward"></i> <span>자동 넘어가기: ON</span>
+            </button>
+            <button onclick="toggleChoiceDirection()" id="choiceDirBtn" class="hidden bg-slate-900 border border-slate-800 text-slate-400 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+                <i class="fa-solid fa-right-left"></i> <span>단어→뜻</span>
+            </button>
+            <button onclick="toggleSpellingInputMode()" id="spellModeBtn" class="hidden bg-slate-900 border border-slate-800 text-slate-400 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+                <i class="fa-solid fa-keyboard"></i> <span>직접입력</span>
+            </button>
+            <button onclick="toggleBlankInputMode()" id="blankModeBtn" class="hidden bg-slate-900 border border-slate-800 text-slate-400 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+                <i class="fa-solid fa-keyboard"></i> <span>직접입력</span>
+            </button>
+            <button onclick="toggleBlankReadMode()" id="blankReadModeBtn" class="hidden bg-slate-900 border border-slate-800 text-slate-400 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5" title="정답 후 읽어주는 방식">
+                <i class="fa-solid fa-volume-high"></i> <span>예문 읽기</span>
+            </button>
+        </div>
+        <div class="flex bg-slate-900 p-1 rounded-xl border border-slate-800 gap-0.5 text-xs font-bold overflow-x-auto">
+            <button onclick="setStudyMode('flashcard')" id="tab_flashcard" class="px-2.5 py-1.5 rounded-lg study-tab bg-indigo-600 text-lemon-ink whitespace-nowrap">🃏 플래시카드</button>
+            <button onclick="setStudyMode('spelling')" id="tab_spelling" class="px-2.5 py-1.5 rounded-lg study-tab text-slate-400 hover:text-white whitespace-nowrap">✍️ 철자입력</button>
+            <button onclick="setStudyMode('choice')" id="tab_choice" class="px-2.5 py-1.5 rounded-lg study-tab text-slate-400 hover:text-white whitespace-nowrap">🔢 객관식</button>
+            <button onclick="setStudyMode('blank')" id="tab_blank" class="px-2.5 py-1.5 rounded-lg study-tab text-slate-400 hover:text-white whitespace-nowrap">🕳️ 예문빈칸</button>
+            <button onclick="setStudyMode('synonym')" id="tab_synonym" class="px-2.5 py-1.5 rounded-lg study-tab text-slate-400 hover:text-white whitespace-nowrap">🔗 유의어</button>
+        </div>
+        <button onclick="closeStudyModal()" class="bg-slate-800 hover:bg-rose-600 w-9 h-9 rounded-full flex items-center justify-center transition shrink-0"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="flex-1 flex items-center justify-center my-3 max-w-3xl mx-auto w-full text-slate-800">
+        <div id="studyCanvas" class="w-full min-h-[300px] sm:min-h-[380px] bg-white border border-slate-200 rounded-3xl shadow-2xl p-6 sm:p-10 flex flex-col justify-center items-center text-center relative overflow-hidden"></div>
+    </div>
+    <div id="studyBottomBar" class="max-w-3xl mx-auto w-full flex items-center gap-2">
+        <button onclick="studyPrev()" class="bg-slate-800 hover:bg-slate-700 px-4 py-3 rounded-2xl font-bold text-sm transition flex items-center gap-1.5 text-white shrink-0"><i class="fa-solid fa-arrow-left"></i> 이전</button>
+        <button onclick="toggleStudyMemorized()" id="studyMemBtn" class="flex-1 py-3 rounded-2xl font-extrabold text-sm transition border flex items-center justify-center gap-2 shadow-lg"></button>
+        <button onclick="studyNext()" class="bg-slate-800 hover:bg-slate-700 px-4 py-3 rounded-2xl font-bold text-sm transition flex items-center gap-1.5 text-white shrink-0">다음 <i class="fa-solid fa-arrow-right"></i></button>
+    </div>
+</div>
+
+<!-- 게임 센터 모달 -->
+<div id="gameCenterModal" class="fixed inset-0 bg-slate-950/95 z-50 hidden flex flex-col justify-between p-4 md:p-10 select-none backdrop-blur-md text-white">
+    <div class="max-w-4xl mx-auto w-full flex flex-wrap justify-between items-center gap-2 border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2">
+            <button onclick="backToGameSelection()" id="gameCenterBackBtn" class="hidden bg-slate-900 border border-slate-800 text-slate-400 hover:text-white px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5"><i class="fa-solid fa-arrow-left"></i> 목록</button>
+            <span id="gameCenterTitle" class="font-extrabold text-sm flex items-center gap-1.5"><i class="fa-solid fa-dice text-rose-400"></i> 게임 센터</span>
+        </div>
+        <button onclick="closeGameCenterModal()" class="bg-slate-800 hover:bg-rose-600 w-9 h-9 rounded-full flex items-center justify-center transition shrink-0"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="flex-1 flex items-center justify-center my-3 max-w-4xl mx-auto w-full text-slate-800">
+        <div id="gameCenterCanvas" class="w-full min-h-[300px] sm:min-h-[380px] bg-white border border-slate-200 rounded-3xl shadow-2xl p-6 sm:p-10 flex flex-col justify-center items-center text-center relative overflow-hidden"></div>
+    </div>
+</div>
+
+<!-- Firebase -->
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    const app = initializeApp({
+        apiKey:"AIzaSyAeplPxURZu9o0OQAFY5RBh1BP0P0dLcSc",
+        authDomain:"my-eng-wordbook.firebaseapp.com",
+        projectId:"my-eng-wordbook",
+        storageBucket:"my-eng-wordbook.firebasestorage.app",
+        messagingSenderId:"613424514679",
+        appId:"1:613424514679:web:94ecf9cc4898db06876872"
+    });
+    const db = getFirestore(app);
+    const DATA_DOC = doc(db, 'wordbook', 'lemon');
+    function showSync(msg, color) {
+        ['syncDot','syncDot2'].forEach(id => { const el=document.getElementById(id); if(el) el.style.background=color; });
+        const lb=document.getElementById('syncLabel'); if(lb) lb.textContent=msg;
+        const t=document.getElementById('syncToast'), m=document.getElementById('syncMsg');
+        if(m) m.textContent=msg;
+        if(t){t.classList.remove('hidden');clearTimeout(window._tt);window._tt=setTimeout(()=>t.classList.add('hidden'),2000);}
+    }
+    // 클라우드에 아직 못 올린 내용이 이 기기에 있으면 LS_DIRTY 표시를 남겨 두고, 다음에 연결되면 합친다.
+    const LS_DIRTY = 'lemon_unsynced';
+    let synced = false; // 서버 데이터를 한 번이라도 받은 뒤에만 클라우드에 쓴다 (덮어쓰기 방지)
+    let offMsg = '이 기기에 저장됨';
+    window._saveToFirestore = async (folderTree, words) => {
+        localStorage.setItem(LS_DIRTY,'1');
+        if (!synced) { showSync(offMsg,'#f87171'); return; }
+        try { showSync('저장 중...','#facc15'); await setDoc(DATA_DOC,{folderTree,words,updatedAt:Date.now()}); localStorage.removeItem(LS_DIRTY); showSync('동기화됨','#34d399'); }
+        catch(e) { showSync('저장 실패','#f87171'); }
+    };
+    onSnapshot(DATA_DOC, snap => {
+        if (!synced && snap.metadata.fromCache) { window._initApp(null); return; }
+        const first = !synced; synced = true;
+        showSync('동기화됨','#34d399');
+        const cloud = snap.exists() ? snap.data() : null;
+        if (first && localStorage.getItem(LS_DIRTY)) window._mergeLocal(cloud);
+        else window._initApp(cloud);
+    }, e => {
+        synced = false;
+        offMsg = e && e.code === 'permission-denied' ? '동기화 꺼짐 · 이 기기에만 저장' : '오프라인 · 이 기기에 저장됨';
+        showSync(offMsg,'#f87171'); window._initApp(null);
+    });
+</script>
+
+<script>
+const LS_TREE='lemon_folders_tree_v1', LS_WORDS='lemon_words_v1', LS_ACTIVE='lemon_active_folder_id';
+let folderTree=[], words=[], activeFolderId='';
+let sortMode='newest', isBlurMode=false, isHideMemorized=false, isHideExtra=false;
+let editingWordId=null, currentActiveWord='';
+let collapsedFolders=new Set(), movingWordId=null, movingFolderId=null, draggingFolderId=null;
+let currentView='words';
+
+function getGeminiKey(){ return localStorage.getItem('gemini_api_key')||''; }
+function setGeminiKey(){
+    const cur=getGeminiKey();
+    const key=prompt('Gemini API 키를 입력하세요:\n(aistudio.google.com → API Keys 에서 발급)\n\n현재: '+(cur?cur.slice(0,8)+'...':'미설정'));
+    if(key?.trim()){ localStorage.setItem('gemini_api_key',key.trim()); alert('저장됐습니다!'); }
+}
+
+window._initApp = function(fireData){
+    if(fireData){
+        folderTree=fireData.folderTree||[]; words=(fireData.words||[]).map(w=>normalizeWord(w,folderTree));
+    } else {
+        const t=localStorage.getItem(LS_TREE);
+        folderTree=t?JSON.parse(t):[{id:'f_root_0',name:'Day 1',parentId:null}];
+        const w=localStorage.getItem(LS_WORDS);
+        words=w?JSON.parse(w).map(x=>normalizeWord(x,folderTree)):[];
+    }
+    const saved=localStorage.getItem(LS_ACTIVE);
+    activeFolderId=(saved&&folderTree.some(f=>f.id===saved))?saved:(folderTree[0]?.id||'');
+    renderFolders(); renderCurrentView();
+};
+
+// 연결 전에 이 기기에서 바뀐 내용을 클라우드 데이터와 합쳐서 올린다 (같은 항목은 이 기기 것이 우선)
+window._mergeLocal = function(cloud){
+    const read=k=>{ try{ return JSON.parse(localStorage.getItem(k))||[]; }catch(e){ return []; } };
+    const union=(mine,theirs)=>{ const ids=new Set(mine.map(x=>x.id)); return [...mine,...(theirs||[]).filter(x=>!ids.has(x.id))]; };
+    window._initApp({folderTree:union(read(LS_TREE),cloud?.folderTree),words:union(read(LS_WORDS),cloud?.words)});
+    saveData();
+};
+
+function normalizeWord(w,tree){
+    if(typeof w.meaning==='string'){w.meanings=[w.meaning];delete w.meaning;}
+    if(!w.meanings)w.meanings=['뜻 없음'];
+    if(!Array.isArray(w.synonyms))w.synonyms=w.meanings.map(()=>'');
+    while(w.synonyms.length<w.meanings.length)w.synonyms.push('');
+    if(w.extraForms===undefined)w.extraForms='';
+    if(typeof w.example==='string'){w.examples=w.example.trim()?[w.example.trim()]:[];delete w.example;}
+    if(!w.examples)w.examples=[];
+    if(w.folder&&!w.folderId){const t=tree.find(f=>f.name===w.folder);w.folderId=t?t.id:tree[0]?.id;delete w.folder;}
+    if(w.memorized===undefined)w.memorized=false;
+    if(w.lastReviewed===undefined)w.lastReviewed=0;
+    if(w.wrongCount===undefined)w.wrongCount=0;
+    return w;
+}
+
+function markReviewed(wordId){ const t=words.find(w=>w.id===wordId); if(t)t.lastReviewed=Date.now(); }
+function saveData(){
+    localStorage.setItem(LS_TREE,JSON.stringify(folderTree));
+    localStorage.setItem(LS_WORDS,JSON.stringify(words));
+    localStorage.setItem(LS_ACTIVE,activeFolderId);
+    if(window._saveToFirestore)window._saveToFirestore(folderTree,words);
+}
+
+// ── 뷰 전환 ──
+function selectView(view){
+    currentView=view;
+    const statsItem=document.getElementById('statsMenuItem');
+    [statsItem].forEach(el=>{ if(!el)return; el.classList.remove('bg-indigo-700','text-lemon-ink'); el.classList.add('text-slate-600'); });
+    document.getElementById('wordsView').classList.add('hidden');
+    document.getElementById('statsView').classList.add('hidden');
+    if(view==='stats'){
+        statsItem.classList.add('bg-indigo-700','text-lemon-ink');
+        statsItem.classList.remove('text-slate-600');
+        document.getElementById('statsView').classList.remove('hidden');
+        renderStats();
+    } else {
+        document.getElementById('wordsView').classList.remove('hidden');
+        renderWords();
+    }
+    if(window.innerWidth<768) closeSidebar();
+}
+
+function renderCurrentView(){
+    if(currentView==='stats')renderStats();
+    else renderWords();
+}
+
+// ── 사이드바 ──
+function toggleSidebar(){
+    const sb=document.getElementById('sidebar'),ov=document.getElementById('overlay');
+    if(window.innerWidth<768){sb.classList.toggle('open');ov.classList.toggle('show');}
+    else sb.classList.toggle('collapsed');
+}
+function closeSidebar(){document.getElementById('sidebar').classList.remove('open');document.getElementById('overlay').classList.remove('show');}
+
+// ── 폴더 렌더링 ──
+function renderFolderNode(folder,depth){
+    const isActive=folder.id===activeFolderId&&currentView==='words';
+    const children=folderTree.filter(f=>f.parentId===folder.id);
+    const isCollapsed=collapsedFolders.has(folder.id);
+    const childHtml=children.map(c=>renderFolderNode(c,depth+1)).join('');
+    return `<li class="flex flex-col mb-1">
+        <div class="flex items-center justify-between p-2 rounded-xl cursor-pointer transition ${isActive?'bg-indigo-600 text-lemon-ink font-bold shadow-md':'hover:bg-lemon/60 text-slate-700'}"
+            draggable="true"
+            ondragstart="dragFolderStart('${folder.id}',event)"
+            ondragend="dragFolderEnd(event)"
+            ondragover="event.preventDefault();event.stopPropagation();this.classList.add('drag-over')"
+            ondragleave="this.classList.remove('drag-over')"
+            ondrop="handleFolderRowDrop('${folder.id}',event);this.classList.remove('drag-over')"
+            onclick="selectFolderView('${folder.id}',event)">
+            <div class="flex items-center gap-2 truncate font-medium"><i class="fa-solid fa-folder${isActive?'-open text-lemon-ink':' text-indigo-500'}"></i><span class="text-xs truncate">${escapeHtml(folder.name)}</span></div>
+            <div class="flex items-center gap-0.5 shrink-0">
+                ${children.length>0?`<button onclick="toggleFolderCollapse('${folder.id}',event)" class="text-slate-600 hover:text-slate-900 p-0.5"><i class="fa-solid fa-chevron-${isCollapsed?'right':'down'} text-[9px]"></i></button>`:''}
+                <button onclick="addSubFolder('${folder.id}',event)" class="text-slate-600 hover:text-slate-900 p-0.5" title="하위 폴더 추가"><i class="fa-solid fa-folder-plus text-xs"></i></button>
+                <button onclick="openMoveFolderModal('${folder.id}',event)" class="text-slate-600 hover:text-emerald-700 p-0.5" title="폴더 이동"><i class="fa-solid fa-arrows-up-down-left-right text-[9px]"></i></button>
+                <button onclick="renameFolder('${folder.id}',event)" class="text-slate-500 hover:text-indigo-800 p-0.5"><i class="fa-solid fa-pen text-[9px]"></i></button>
+                <button onclick="deleteFolder('${folder.id}',event)" class="text-slate-500 hover:text-rose-600 p-0.5"><i class="fa-solid fa-trash-can text-[9px]"></i></button>
+            </div>
+        </div>
+        ${(!isCollapsed&&children.length>0)?`<ul class="pl-5 mt-0.5 space-y-0.5 border-l border-lemon-line ml-3">${childHtml}</ul>`:''}
+    </li>`;
+}
+function renderFolders(){
+    const area=document.getElementById('folderTreeArea'); if(!area)return;
+    const roots=folderTree.filter(f=>f.parentId===null);
+    area.innerHTML=roots.map(root=>renderFolderNode(root,0)).join('');
+    updateFolderName();
+}
+function dragFolderStart(id,e){
+    e.stopPropagation();
+    draggingFolderId=id;
+    e.dataTransfer.effectAllowed='move';
+    try{e.dataTransfer.setData('text/plain','');}catch(err){}
+    e.currentTarget.classList.add('opacity-40');
+}
+function dragFolderEnd(e){
+    draggingFolderId=null;
+    document.querySelectorAll('#folderTreeArea .drag-over').forEach(el=>el.classList.remove('drag-over'));
+    e.currentTarget.classList.remove('opacity-40');
+}
+function handleFolderRowDrop(targetId,e){
+    e.preventDefault();e.stopPropagation();
+    if(draggingFolderId){moveFolderViaDrag(targetId);}
+    else{dropWordToFolder(targetId,e);}
+}
+function moveFolderViaDrag(targetId){
+    const id=draggingFolderId; draggingFolderId=null;
+    if(!id||id===targetId)return;
+    const folder=folderTree.find(f=>f.id===id);if(!folder)return;
+    if(isDescendantOf(targetId,id))return;
+    if(folder.parentId===targetId)return;
+    folder.parentId=targetId;
+    saveData();renderFolders();renderWords();
+}
+function handleRootAreaDrop(e){
+    e.preventDefault();
+    if(!draggingFolderId)return;
+    const folder=folderTree.find(f=>f.id===draggingFolderId);
+    draggingFolderId=null;
+    if(folder&&folder.parentId!==null){folder.parentId=null;saveData();renderFolders();renderWords();}
+}
+
+function updateFolderName(){
+    const cur=folderTree.find(f=>f.id===activeFolderId);
+    if(cur){const d=getFolderPath(cur.id);
+    const el=document.getElementById('currentFolderName');if(el)el.innerText=d;
+    const el2=document.getElementById('currentFolderNameMobile');if(el2)el2.innerText=d;}
+}
+
+function selectFolderView(id,e){
+    e.stopPropagation(); stopAllWords();
+    activeFolderId=id; localStorage.setItem(LS_ACTIVE,id);
+    // Switch to words view
+    currentView='words';
+    document.getElementById('wordsView').classList.remove('hidden');
+    document.getElementById('statsView').classList.add('hidden');
+    const si=document.getElementById('statsMenuItem');
+    si.classList.remove('bg-indigo-700','text-lemon-ink'); si.classList.add('text-slate-600');
+    renderFolders(); renderWords();
+    if(window.innerWidth<768) closeSidebar();
+}
+
+function toggleFolderCollapse(id,e){e.stopPropagation();collapsedFolders.has(id)?collapsedFolders.delete(id):collapsedFolders.add(id);renderFolders();}
+function addRootFolder(){const n=prompt("새 메인 폴더명:");if(!n?.trim())return;const id='f_'+Date.now();folderTree.push({id,name:n.trim(),parentId:null});activeFolderId=id;saveData();renderFolders();renderWords();}
+function addSubFolder(pid,e){e.stopPropagation();const p=folderTree.find(f=>f.id===pid);const n=prompt(`[ ${p.name} ] 하위 폴더명:`);if(!n?.trim())return;const id='f_'+Date.now();folderTree.push({id,name:n.trim(),parentId:pid});activeFolderId=id;collapsedFolders.delete(pid);saveData();renderFolders();renderWords();}
+function renameFolder(id,e){e.stopPropagation();const f=folderTree.find(x=>x.id===id);if(!f)return;const n=prompt("새 폴더 이름:",f.name);if(n?.trim()&&n.trim()!==f.name){f.name=n.trim();saveData();renderFolders();}}
+function deleteFolder(id,e){e.stopPropagation();const all=[id,...getDescendantFolderIds(id)];if(confirm("폴더와 내부 데이터를 삭제합니다.?")){folderTree=folderTree.filter(f=>!all.includes(f.id));words=words.filter(w=>!all.includes(w.folderId));if(all.includes(activeFolderId))activeFolderId=folderTree[0]?.id||'';saveData();renderFolders();renderWords();}}
+
+// ── 폴더 트리 헬퍼 ──
+function getDescendantFolderIds(id){
+    const out=[];
+    folderTree.filter(f=>f.parentId===id).forEach(c=>{out.push(c.id);out.push(...getDescendantFolderIds(c.id));});
+    return out;
+}
+function isDescendantOf(candidateId,ancestorId){
+    if(candidateId===ancestorId)return true;
+    const f=folderTree.find(x=>x.id===candidateId);if(!f||f.parentId===null)return false;
+    return isDescendantOf(f.parentId,ancestorId);
+}
+function getFolderPath(id){
+    const names=[]; let cur=folderTree.find(f=>f.id===id);
+    while(cur){names.unshift(cur.name);cur=cur.parentId?folderTree.find(f=>f.id===cur.parentId):null;}
+    return names.join(' > ');
+}
+function getOrderedFolderList(){
+    const ordered=[];
+    const walk=(pid)=>{folderTree.filter(f=>f.parentId===pid).forEach(f=>{ordered.push(f);walk(f.id);});};
+    walk(null);
+    return ordered;
+}
+
+// ── 폴더 이동(순서 변경 · 다른 폴더로 이동) ──
+function openMoveFolderModal(id,e){
+    e.stopPropagation();
+    const folder=folderTree.find(f=>f.id===id);if(!folder)return;
+    movingFolderId=id;
+    document.getElementById('moveFolderLabel').textContent=`"${folder.name}" 폴더 이동`;
+    const siblings=folderTree.filter(f=>f.parentId===folder.parentId);
+    const idx=siblings.indexOf(folder);
+    const excluded=[id,...getDescendantFolderIds(id)];
+    const candidates=getOrderedFolderList().filter(f=>!excluded.includes(f.id));
+    let html=`<div class="flex gap-2 mb-3">
+        <button onclick="reorderFolder('${id}',-1)" ${idx<=0?'disabled':''} class="flex-1 bg-slate-50 hover:bg-indigo-50 disabled:opacity-40 disabled:pointer-events-none text-slate-700 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1"><i class="fa-solid fa-arrow-up"></i> 위로</button>
+        <button onclick="reorderFolder('${id}',1)" ${idx>=siblings.length-1?'disabled':''} class="flex-1 bg-slate-50 hover:bg-indigo-50 disabled:opacity-40 disabled:pointer-events-none text-slate-700 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1"><i class="fa-solid fa-arrow-down"></i> 아래로</button>
+    </div>`;
+    html+=`<div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 mt-4">다른 폴더로 이동</div>`;
+    if(folder.parentId!==null){
+        html+=`<button onclick="moveFolderTo(null)" class="w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium transition flex items-center gap-2 bg-slate-50 hover:bg-indigo-50 text-slate-700 mb-1.5"><i class="fa-solid fa-folder text-indigo-400"></i><span>최상위 폴더로 독립</span></button>`;
+    }
+    html+=candidates.map(f=>{
+        const isCur=f.id===folder.parentId;
+        const depth=getFolderPath(f.id).split(' > ').length-1;
+        return `<button onclick="moveFolderTo('${f.id}')" style="padding-left:${12+depth*14}px" class="w-full text-left py-2.5 pr-3 rounded-xl text-sm font-medium transition flex items-center gap-2 mb-1.5 ${isCur?'bg-indigo-600 text-lemon-ink':'bg-slate-50 hover:bg-indigo-50 text-slate-700'}"><i class="fa-solid fa-folder${isCur?'-open':''}"></i><span class="truncate">${escapeHtml(f.name)}</span>${isCur?'<span class="ml-auto text-xs shrink-0">현재</span>':''}</button>`;
+    }).join('');
+    document.getElementById('moveFolderDestList').innerHTML=html;
+    document.getElementById('moveFolderModal').classList.remove('hidden');
+}
+function reorderFolder(id,direction){
+    const folder=folderTree.find(f=>f.id===id);if(!folder)return;
+    const siblings=folderTree.filter(f=>f.parentId===folder.parentId);
+    const idx=siblings.indexOf(folder);
+    const swapWith=siblings[idx+direction];
+    if(!swapWith)return;
+    const i1=folderTree.indexOf(folder),i2=folderTree.indexOf(swapWith);
+    [folderTree[i1],folderTree[i2]]=[folderTree[i2],folderTree[i1]];
+    saveData();renderFolders();
+    openMoveFolderModal(id,{stopPropagation:()=>{}});
+}
+function moveFolderTo(parentId){
+    const folder=folderTree.find(f=>f.id===movingFolderId);if(!folder)return;
+    if(parentId!==null&&isDescendantOf(parentId,folder.id))return;
+    folder.parentId=parentId;
+    saveData();renderFolders();renderWords();
+    closeMoveFolderModal();
+}
+function closeMoveFolderModal(){document.getElementById('moveFolderModal').classList.add('hidden');movingFolderId=null;}
+
+// ── 단어 이동 ──
+function dropWordToFolder(folderId,e){
+    e.preventDefault();e.stopPropagation();
+    const wId=parseInt(e.dataTransfer.getData('text/plain'));if(!wId)return;
+    const w=words.find(x=>x.id===wId);
+    if(w&&w.folderId!==folderId){w.folderId=folderId;saveData();renderWords();}
+}
+function openMoveModal(wordId){
+    movingWordId=wordId;const w=words.find(x=>x.id===wordId);if(!w)return;
+    document.getElementById('moveWordLabel').textContent=`"${w.word}" 을(를) 이동할 폴더 선택`;
+    document.getElementById('moveFolderList').innerHTML=getOrderedFolderList().map(f=>{
+        const lbl=getFolderPath(f.id);
+        const isCur=f.id===w.folderId;
+        return `<button onclick="moveWordToFolder('${f.id}')" class="w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium transition flex items-center gap-2 ${isCur?'bg-indigo-600 text-lemon-ink':'bg-slate-50 hover:bg-indigo-50 text-slate-700'}">
+            <i class="fa-solid fa-folder${isCur?'-open':''} text-${isCur?'lemon-ink':'indigo-400'}"></i><span class="truncate">${escapeHtml(lbl)}</span>${isCur?'<span class="ml-auto text-xs shrink-0">현재</span>':''}
+        </button>`;
+    }).join('');
+    document.getElementById('moveModal').classList.remove('hidden');
+}
+function moveWordToFolder(folderId){const w=words.find(x=>x.id===movingWordId);if(w&&w.folderId!==folderId){w.folderId=folderId;saveData();renderWords();}closeMoveModal();}
+function closeMoveModal(){document.getElementById('moveModal').classList.add('hidden');movingWordId=null;}
+
+// ── 데이터 헬퍼 ──
+function getWordsForFolder(){
+    const obj=folderTree.find(f=>f.id===activeFolderId);if(!obj)return[];
+    const ids=[activeFolderId,...getDescendantFolderIds(activeFolderId)];
+    let list=words.filter(w=>ids.includes(w.folderId));
+    if(sortMode==='alpha')list.sort((a,b)=>a.word.localeCompare(b.word));
+    else if(sortMode==='oldest')list.sort((a,b)=>a.id-b.id);
+    else list.sort((a,b)=>b.id-a.id);
+    if(isHideMemorized)list=list.filter(w=>!w.memorized);
+    return list;
+}
+
+// ── 통계 뷰 ──
+function renderStats(){
+    const total=words.length, mem=words.filter(w=>w.memorized).length;
+    document.getElementById('statTotal').textContent=total;
+    document.getElementById('statMemorized').textContent=mem;
+    document.getElementById('statRate').textContent=total>0?Math.round(mem/total*100)+'%':'0%';
+    const roots=folderTree.filter(f=>f.parentId===null);
+    const renderStatRow=(f,depth)=>{
+        const children=folderTree.filter(c=>c.parentId===f.id);
+        const fw=getWordsForFolderId(f.id);
+        const fm=fw.filter(w=>w.memorized).length;
+        const pct=fw.length>0?Math.round(fm/fw.length*100):0;
+        const row=depth===0?`<div class="flex items-center gap-3 px-3 py-2.5 bg-white border-b border-slate-100 text-xs">
+                    <span class="font-bold text-slate-700 truncate flex-1 text-sm"><i class="fa-solid fa-folder text-indigo-400 mr-1.5"></i>${escapeHtml(f.name)}</span>
+                    <span class="text-slate-500 w-10 text-right">${fw.length}개</span>
+                    <span class="font-bold text-emerald-600 w-10 text-right">${fm}개</span>
+                    <div class="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-emerald-500 rounded-full" style="width:${pct}%"></div></div>
+                    <span class="text-[10px] font-bold text-slate-400 w-8 text-right">${pct}%</span>
+                </div>`:`<div class="flex items-center gap-3 py-1.5 border-t border-slate-50 text-xs" style="padding-left:${8+depth*20}px;padding-right:12px">
+                    <span class="text-slate-500 truncate flex-1"><i class="fa-solid fa-file-lines text-[10px] mr-1 text-slate-400"></i>${escapeHtml(f.name)}</span>
+                    <span class="text-slate-500 w-10 text-right">${fw.length}개</span>
+                    <span class="font-bold text-emerald-600 w-10 text-right">${fm}개</span>
+                    <div class="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-emerald-500 rounded-full" style="width:${pct}%"></div></div>
+                    <span class="text-[10px] font-bold text-slate-400 w-8 text-right">${pct}%</span>
+                </div>`;
+        return row+children.map(c=>renderStatRow(c,depth+1)).join('');
+    };
+    document.getElementById('statFolderTable').innerHTML=
+        `<div class="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">폴더별 현황</div>`+
+        roots.map(root=>`<div class="bg-slate-50 border border-slate-200 rounded-xl overflow-hidden mb-2">${renderStatRow(root,0)}</div>`).join('');
+    renderFilteredWords();
+}
+
+function renderFilteredWords(){
+    const q=(document.getElementById('wordFilterInput')?.value||'').trim().toLowerCase();
+    const container=document.getElementById('filteredWordResults');if(!container)return;
+    if(!q){container.innerHTML='';return;}
+    const matches=words.filter(w=>w.word.toLowerCase().includes(q)||w.meanings.some(m=>m.toLowerCase().includes(q)));
+    if(matches.length===0){container.innerHTML='<p class="text-sm text-slate-400 text-center py-4">검색 결과 없음</p>';return;}
+    container.innerHTML=matches.slice(0,30).map(w=>{
+        const loc=getFolderPath(w.folderId);
+        return `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-start gap-3">
+            <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2 mb-1">
+                    <span class="font-extrabold text-slate-900">${w.word}</span>
+                    <button onclick="doSpeak('${w.word.replace(/'/g,"\\'")}')"><i class="fa-solid fa-volume-high text-indigo-500 text-xs"></i></button>
+                    ${w.memorized?'<span class="text-[9px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-full font-bold">암기완료</span>':''}
+                </div>
+                <div class="text-xs text-slate-600">${w.meanings.join(' / ')}</div>
+                <div class="text-[10px] text-slate-400 mt-1"><i class="fa-solid fa-folder text-[9px] mr-1"></i>${loc}</div>
+            </div>
+            <button onclick="goToWord(${w.id})" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 text-xs px-2.5 py-1.5 rounded-lg font-bold transition shrink-0">이동</button>
+        </div>`;
+    }).join('')+(matches.length>30?`<p class="text-xs text-slate-400 text-center py-2">+${matches.length-30}개 더 있음</p>`:'');
+}
+
+function goToWord(wordId){
+    const w=words.find(x=>x.id===wordId);if(!w)return;
+    activeFolderId=w.folderId;localStorage.setItem(LS_ACTIVE,w.folderId);
+    selectFolderView(w.folderId,{stopPropagation:()=>{}});
+}
+
+// ── Gemini 검색 ──
+async function searchMeaning(){
+    const txt=document.getElementById('searchInput')?.value.trim();if(!txt){alert("입력하세요.");return;}
+    const ra=document.getElementById('searchResultArea');
+    ra.innerHTML=`<div class="mt-3 text-center py-4 text-slate-400 text-sm"><i class="fa-solid fa-spinner fa-spin mr-2"></i>검색 중...</div>`;
+    if(txt.includes(' ')&&!txt.includes('/')){buildEditorCard(txt,'','',true);return;}
+    const parts=txt.split('/').map(s=>s.trim()).filter(Boolean);
+    const wordPart=parts[0], customMeanings=parts.slice(1);
+    if(customMeanings.length>0){buildEditorCard(wordPart,'','',false,[],customMeanings,'');return;}
+
+    const key=getGeminiKey();
+    if(key){
+        try{
+            const prompt=`영어 단어 "${wordPart}"를 분석해 다음 JSON 형식으로만 응답하세요 (다른 텍스트 없이):
+{"phonetic":"발음기호","meanings":["한국어뜻1","한국어뜻2"],"synonyms":["뜻1유의어","뜻2유의어"],"examples":["예문1","예문2"],"extraForms":"파생형 예: n.form / adj.form"}`;
+            const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${key}`,{
+                method:'POST',headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.1}})
+            });
+            if(res.ok){
+                const data=await res.json();
+                const raw=data.candidates[0].content.parts[0].text;
+                const json=JSON.parse(raw.replace(/```json\n?|\n?```/g,'').trim());
+                buildEditorCardFull(wordPart,json); return;
+            }
+        }catch(e){console.warn('Gemini fallback:',e);}
+    }
+    // fallback
+    let phonetic='', exArr=[], fetchedSyns='', extraForms='';
+    try{
+        const r=await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(wordPart)}`);
+        if(r.ok){
+            const d=await r.json();
+            phonetic=d[0]?.phonetic||d[0]?.phonetics?.find(p=>p.text)?.text||'';
+            d[0].meanings.forEach(m=>{ m.definitions.forEach(def=>{ if(def.example&&exArr.length<3)exArr.push(def.example); }); });
+            fetchedSyns=(d[0]?.meanings[0]?.synonyms||[]).slice(0,4).join(', ');
+            const pos=[...new Set(d[0].meanings.map(m=>m.partOfSpeech))];
+            if(pos.length>1) extraForms=pos.map(p=>p+'.').join(' / ');
+        }
+    }catch(e){}
+    let koMean='';
+    try{const r=await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ko&dt=t&q=${encodeURIComponent(wordPart)}`);koMean=(await r.json())[0][0][0]||'';}catch(e){}
+    buildEditorCard(wordPart,phonetic,koMean,false,exArr,[],fetchedSyns,false,extraForms);
+}
+
+function buildEditorCardFull(word,json){
+    currentActiveWord=word;
+    const meanHtml=json.meanings.map((m,i)=>{
+        const s=json.synonyms?.[i]||'';
+        return `<div class="mean-item bg-slate-100/80 p-3 rounded-xl border border-slate-200 space-y-1.5 animate-fade-in">
+            <div class="flex items-center gap-2"><span class="num-badge bg-indigo-600 text-lemon-ink font-mono text-xs px-2 py-0.5 rounded font-bold">${i+1}</span>
+            <input type="text" value="${m}" class="mean-inp flex-1 px-3 py-1.5 border border-slate-300 rounded-lg text-sm bg-white font-bold text-slate-900 outline-none"></div>
+            <div class="flex items-center gap-2 pl-7"><span class="text-[11px] font-extrabold text-purple-700">≒</span>
+            <input type="text" value="${s}" placeholder="유의어" class="syn-inp flex-1 px-2.5 py-1 text-xs border border-purple-200 bg-white rounded-lg focus:outline-none focus:border-purple-500 text-purple-950 font-medium"></div>
+        </div>`;
+    }).join('');
+    const exHtml=(json.examples||[]).map((ex,i)=>exRow(ex,i+1)).join('')||exRow('',1);
+    document.getElementById('searchResultArea').innerHTML=editorShell(word,json.phonetic||'',meanHtml,exHtml,json.extraForms||'',false,'AI');
+    setTimeout(()=>document.querySelector('.mean-inp')?.focus(),50);
+}
+
+function buildEditorCard(wordTxt,phonetic,koMean,isSentence,fetchedExArr=[],injectedMeanings=[],fetchedSyns='',isEditMode=false,extraFormsVal=''){
+    currentActiveWord=wordTxt;
+    const meanHtml=injectedMeanings.length>0
+        ?injectedMeanings.map((m,i)=>`<div class="mean-item bg-slate-100/80 p-3 rounded-xl border border-slate-200 space-y-1.5 animate-fade-in"><div class="flex items-center gap-2"><span class="num-badge bg-indigo-600 text-lemon-ink font-mono text-xs px-2 py-0.5 rounded font-bold">${i+1}</span><input type="text" value="${m}" class="mean-inp flex-1 px-3 py-1.5 border border-slate-300 rounded-lg text-sm bg-white font-bold outline-none"><button onclick="this.parentElement.parentElement.remove();reindexMeanings();" class="text-slate-400 hover:text-rose-600 px-1"><i class="fa-solid fa-xmark"></i></button></div><div class="flex items-center gap-2 pl-7"><span class="text-[11px] font-extrabold text-purple-700">≒</span><input type="text" placeholder="유의어" class="syn-inp flex-1 px-2.5 py-1 text-xs border border-purple-200 bg-white rounded-lg focus:outline-none focus:border-purple-500 text-purple-950 font-medium"></div></div>`).join('')
+        :`<div class="mean-item bg-slate-100/80 p-3 rounded-xl border border-slate-200 space-y-1.5 animate-fade-in"><div class="flex items-center gap-2"><span class="num-badge bg-indigo-600 text-lemon-ink font-mono text-xs px-2 py-0.5 rounded font-bold">1</span><input type="text" value="${koMean}" placeholder="뜻 입력" onkeydown="if(event.key==='Enter')saveActiveWord()" class="mean-inp flex-1 px-3 py-1.5 border border-slate-300 rounded-lg text-sm bg-white font-bold outline-none"></div><div class="flex items-center gap-2 pl-7"><span class="text-[11px] font-extrabold text-purple-700">≒</span><input type="text" value="${fetchedSyns}" placeholder="유의어" class="syn-inp flex-1 px-2.5 py-1 text-xs border border-purple-200 bg-white rounded-lg focus:outline-none focus:border-purple-500 text-purple-950 font-medium"></div></div>`;
+    const exList=isSentence?[wordTxt]:(Array.isArray(fetchedExArr)?fetchedExArr:[]);
+    const exHtml=exList.length>0?exList.map((ex,i)=>exRow(ex,i+1)).join(''):exRow('',1);
+    document.getElementById('searchResultArea').innerHTML=editorShell(wordTxt,phonetic,meanHtml,exHtml,extraFormsVal,isEditMode,'');
+    setTimeout(()=>document.querySelector('.mean-inp')?.focus(),50);
+}
+
+function exRow(val,n){return `<div class="flex items-center gap-2 ex-item"><span class="ex-badge bg-slate-300 text-slate-700 font-mono text-xs px-2 py-1 rounded font-bold">${n}</span><input type="text" value="${val.replace(/"/g,'&quot;')}" placeholder="${n}번째 예문" onkeydown="if(event.key==='Enter')saveActiveWord()" class="ex-inp flex-1 px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white outline-none"></div>`;}
+
+function editorShell(word,phonetic,meanHtml,exHtml,extraVal,isEdit,badge){
+    const sp=`<button onclick="doSpeak('${word.replace(/'/g,"\\'")}')"><i class="fa-solid fa-volume-high text-indigo-600"></i></button>`;
+    const titleBar=isEdit
+        ?`<span class="text-amber-800 font-black flex items-center gap-1.5 text-sm"><i class="fa-solid fa-pen-to-square text-amber-600"></i> [ ${word} ] 수정 중...</span>`
+        :`<div class="flex items-baseline gap-2"><span class="text-xl font-black text-slate-900 truncate">${word}</span><span class="text-indigo-600 font-mono text-sm">${phonetic}</span>${badge?`<span class="text-[10px] bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-bold">${badge}</span>`:''}</div>`;
+    const saveBtn=isEdit
+        ?`<button onclick="saveActiveWord()" class="bg-amber-600 hover:bg-amber-700 text-white px-6 py-2 rounded-xl text-sm font-black shadow-md transition flex items-center gap-1.5"><i class="fa-solid fa-check"></i> 수정 완료</button>`
+        :`<button onclick="saveActiveWord()" class="bg-indigo-600 hover:bg-indigo-700 text-lemon-ink px-6 py-2 rounded-xl text-sm font-black shadow-md transition">⭐ 단어 저장</button>`;
+    const border=isEdit?'bg-amber-50/95 border-2 border-amber-400/80':'bg-indigo-50/95 border border-indigo-200';
+    return `<div class="${border} rounded-2xl p-4 mt-3 mb-2 shadow-md animate-fade-in">
+        <div class="flex justify-between items-center mb-3 pb-2 border-b ${isEdit?'border-amber-200':'border-indigo-100'}">${titleBar}${sp}</div>
+        <div class="mb-3"><div class="flex justify-between items-center mb-2"><label class="text-xs font-bold text-slate-900">뜻 &amp; 유의어</label><button onclick="addMeaningInput()" class="bg-indigo-600 text-lemon-ink text-xs px-2.5 py-1 rounded-lg font-bold flex items-center gap-1"><i class="fa-solid fa-plus text-[10px]"></i> 추가</button></div><div id="meanGroup" class="space-y-2">${meanHtml}</div></div>
+        <div class="mb-3 bg-white p-3 rounded-xl border ${isEdit?'border-amber-200':'border-indigo-100'}"><label class="text-xs font-bold text-slate-800 block mb-1">🔗 파생형</label><input type="text" id="extraFormsInp" value="${extraVal}" placeholder="예: n. form / adj. form" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-slate-50 focus:bg-white focus:border-indigo-500 outline-none font-medium"></div>
+        <div class="mb-3 bg-white/80 p-3 rounded-xl border ${isEdit?'border-amber-200':'border-indigo-100'}"><div class="flex justify-between items-center mb-2"><label class="text-xs font-bold text-slate-700 flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="useExCheck" checked onclick="toggleExampleInputs()" class="accent-indigo-600 w-4 h-4"><span>✍️ 예문</span></label><button onclick="addExampleInput()" id="addExBtn" class="bg-white border border-slate-300 text-slate-700 text-xs px-2 py-1 rounded-lg font-bold flex items-center gap-1"><i class="fa-solid fa-plus text-[10px]"></i> 추가</button></div><div id="exGroup" class="space-y-1.5">${exHtml}</div></div>
+        <div class="flex justify-end gap-2"><button onclick="document.getElementById('searchResultArea').innerHTML='';editingWordId=null;" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-xl text-sm font-bold transition">닫기</button>${saveBtn}</div>
+    </div>`;
+}
+
+function addMeaningInput(){const w=document.getElementById('meanGroup');const c=w.children.length+1;const d=document.createElement('div');d.className="mean-item bg-slate-100/80 p-3 rounded-xl border border-slate-200 space-y-1.5 animate-fade-in";d.innerHTML=`<div class="flex items-center gap-2"><span class="num-badge bg-indigo-600 text-lemon-ink font-mono text-xs px-2 py-0.5 rounded font-bold">${c}</span><input type="text" placeholder="${c}번째 뜻" onkeydown="if(event.key==='Enter')saveActiveWord()" class="mean-inp flex-1 px-3 py-1.5 border border-slate-300 rounded-lg text-sm bg-white font-bold outline-none focus:border-indigo-600"><button onclick="this.parentElement.parentElement.remove();reindexMeanings();" class="text-slate-400 hover:text-rose-600 px-1"><i class="fa-solid fa-xmark"></i></button></div><div class="flex items-center gap-2 pl-7"><span class="text-[11px] font-extrabold text-purple-700">≒</span><input type="text" placeholder="유의어" class="syn-inp flex-1 px-2.5 py-1 text-xs border border-purple-200 bg-white rounded-lg focus:outline-none focus:border-purple-500 text-purple-950 font-medium"></div>`;w.appendChild(d);d.querySelector('.mean-inp').focus();}
+function addExampleInput(){const w=document.getElementById('exGroup');const c=w.children.length+1;const d=document.createElement('div');d.className="flex items-center gap-2 ex-item";d.innerHTML=`<span class="ex-badge bg-slate-300 text-slate-700 font-mono text-xs px-2 py-1 rounded font-bold">${c}</span><input type="text" placeholder="${c}번째 예문" onkeydown="if(event.key==='Enter')saveActiveWord()" class="ex-inp flex-1 px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white outline-none"><button onclick="this.parentElement.remove();reindexExamples();" class="text-slate-400 hover:text-rose-600 px-1"><i class="fa-solid fa-xmark"></i></button>`;w.appendChild(d);d.querySelector('input').focus();}
+function reindexMeanings(){document.querySelectorAll('#meanGroup .mean-item').forEach((el,i)=>{el.querySelector('.num-badge').innerText=i+1;el.querySelector('.mean-inp').placeholder=`${i+1}번째 뜻`;});}
+function reindexExamples(){document.querySelectorAll('#exGroup .ex-item').forEach((el,i)=>{el.querySelector('.ex-badge').innerText=i+1;el.querySelector('input').placeholder=`${i+1}번째 예문`;});}
+function toggleExampleInputs(){const on=document.getElementById('useExCheck').checked;document.getElementById('exGroup').style.display=on?'block':'none';document.getElementById('addExBtn').style.display=on?'inline-flex':'none';}
+
+function openWordEditor(id){
+    const item=words.find(w=>w.id===id);if(!item)return;editingWordId=item.id;
+    buildEditorCard(item.word,'','',false,[],item.meanings,'',true,item.extraForms||'');
+    setTimeout(()=>{
+        document.querySelectorAll('#meanGroup .mean-item').forEach((row,idx)=>{const s=row.querySelector('.syn-inp');if(s&&item.synonyms[idx])s.value=item.synonyms[idx];});
+        const eg=document.getElementById('exGroup');if(eg)eg.innerHTML=item.examples.map((ex,i)=>`<div class="flex items-center gap-2 ex-item"><span class="ex-badge bg-slate-300 text-slate-700 font-mono text-xs px-2 py-1 rounded font-bold">${i+1}</span><input type="text" value="${ex.replace(/"/g,'&quot;')}" class="ex-inp flex-1 px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white outline-none"><button onclick="this.parentElement.remove();reindexExamples();" class="text-slate-400 hover:text-rose-600 px-1"><i class="fa-solid fa-xmark"></i></button></div>`).join('');
+    },50);
+}
+
+function saveActiveWord(){
+    const mArr=[],sArr=[];
+    document.querySelectorAll('#meanGroup .mean-item').forEach(item=>{const m=item.querySelector('.mean-inp').value.trim(),s=item.querySelector('.syn-inp').value.trim();if(m){mArr.push(m);sArr.push(s);}});
+    if(mArr.length===0){alert("뜻을 1개 이상 입력하세요.");return;}
+    const eArr=[];if(document.getElementById('useExCheck')?.checked)document.querySelectorAll('#exGroup .ex-inp').forEach(i=>{if(i.value.trim())eArr.push(i.value.trim());});
+    const extra=document.getElementById('extraFormsInp')?.value.trim()||'';
+    if(editingWordId){const t=words.find(w=>w.id===editingWordId);if(t){t.meanings=mArr;t.synonyms=sArr;t.examples=eArr;t.extraForms=extra;}}
+    else words.unshift({id:Date.now(),folderId:activeFolderId,word:currentActiveWord,meanings:mArr,synonyms:sArr,extraForms:extra,examples:eArr,memorized:false,lastReviewed:0,wrongCount:0});
+    editingWordId=null;saveData();renderWords();
+    document.getElementById('searchInput').value='';
+    document.getElementById('searchResultArea').innerHTML='';
+}
+
+// ── 단어 목록 (1열 가로 카드) ──
+function renderWords(){
+    if(currentView!=='words')return;
+    updateFolderName();
+    const list=document.getElementById('wordListArea');if(!list)return;
+    const data=getWordsForFolder();
+    if(data.length===0){
+        list.innerHTML=`<div class="py-16 text-center text-slate-400 bg-white rounded-2xl border border-dashed border-slate-200 font-medium">${isHideMemorized?'모든 단어를 암기하셨습니다! 🎉':'단어가 없습니다. 위에서 검색하여 추가하세요!'}</div>`;
+        return;
+    }
+    const blurCss=isBlurMode?'filter blur-sm hover:blur-none transition duration-300':'';
+    list.innerHTML=data.map(w=>{
+        const rf=folderTree.find(f=>f.id===w.folderId);
+        const badge=(rf&&rf.id!==activeFolderId)?rf.name:'';
+        const meanRows=w.meanings.map((m,idx)=>{
+            const syn=w.synonyms[idx];
+            const synHtml=(!isHideExtra&&syn)?`<div class="text-[11px] font-bold text-purple-700 pl-6 mt-0.5"><span class="bg-purple-100/80 px-1.5 py-0.5 rounded text-[9px] font-mono mr-1">유의어</span>${syn}</div>`:'';
+            return `<div class="leading-snug"><div class="flex items-start gap-2 text-xs font-bold text-slate-900"><span class="bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded text-[9px] font-mono shrink-0 mt-0.5">${idx+1}</span><span class="${blurCss} break-words flex-1">${m}</span></div>${synHtml}</div>`;
+        }).join('');
+        const extraHtml=(!isHideExtra&&w.extraForms)?`<div class="pt-2 border-t border-slate-200/60 text-[11px] text-slate-600 font-medium"><span class="bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded text-[9px] font-mono mr-1">파생/문법</span>${w.extraForms}</div>`:'';
+        const exHtml=w.examples.length>0?`<div class="mt-3.5 pt-3 border-t border-slate-100 space-y-1.5 w-full text-left"><span class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block mb-1">Examples</span>${w.examples.map((ex,i)=>`<div class="flex items-start justify-between gap-1.5 bg-slate-50/80 hover:bg-indigo-50/40 p-2 rounded-xl transition group/ex border border-transparent hover:border-indigo-100"><div class="flex items-start gap-1.5 flex-1"><span class="text-[9px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded font-mono mt-0.5">${i+1}</span><span class="text-xs text-slate-600 italic leading-relaxed break-all flex-1">${ex}</span></div><button onclick="doSpeak('${ex.replace(/'/g,"\\'")}' )" class="text-slate-400 hover:text-indigo-600 p-1 transition opacity-0 group-hover/ex:opacity-100 shrink-0"><i class="fa-solid fa-volume-high text-xs"></i></button></div>`).join('')}</div>`:'';
+        return `<div class="bg-white border ${w.memorized?'border-emerald-300 bg-emerald-50/25':'border-slate-200 hover:border-indigo-300'} rounded-2xl p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between group"
+            draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${w.id}')">
+            <div>
+                <div class="flex items-start justify-between gap-3 mb-3.5">
+                    <div class="flex items-baseline gap-2 min-w-0 flex-1">
+                        <span class="font-extrabold text-xl text-slate-900 break-words select-text">${w.word}</span>
+                        <button onclick="doSpeak('${w.word.replace(/'/g,"\\'")}' )" class="text-slate-400 hover:text-indigo-600 p-1 shrink-0 transition"><i class="fa-solid fa-volume-high"></i></button>
+                    </div>
+                    <button onclick="toggleCardMemorized(${w.id})" class="shrink-0 text-[11px] px-2.5 py-1 rounded-full font-extrabold transition flex items-center gap-1 shadow-sm ${w.memorized?'bg-emerald-600 text-white hover:bg-emerald-700':'bg-slate-100 text-slate-400 hover:bg-slate-200'}">
+                        <i class="fa-solid ${w.memorized?'fa-check':'fa-brain'}"></i><span>${w.memorized?'암기완료':'미암기'}</span>
+                    </button>
+                </div>
+                <div onclick="openWordEditor(${w.id})" class="w-full bg-slate-50 hover:bg-indigo-50/50 p-3.5 rounded-xl cursor-pointer border border-transparent hover:border-indigo-100 transition space-y-2 group/edit" title="클릭하여 편집">
+                    ${meanRows}${extraHtml}
+                    <div class="text-[10px] text-slate-400 group-hover/edit:text-indigo-600 text-right opacity-0 group-hover/edit:opacity-100 transition pt-0.5"><i class="fa-solid fa-pen"></i> 상세 편집</div>
+                </div>
+                ${exHtml}
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                <div class="text-[10px] font-extrabold text-indigo-500">${badge?`<span class="bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100">📁 ${badge}</span>`:''}</div>
+                <div class="flex items-center gap-2">
+                    <button onclick="openMoveModal(${w.id})" class="text-slate-300 hover:text-blue-500 text-xs transition" title="폴더 이동"><i class="fa-solid fa-folder-open"></i></button>
+                    <button onclick="deleteWord(${w.id})" class="text-slate-300 hover:text-rose-500 text-xs transition flex items-center gap-1 font-medium"><i class="fa-solid fa-trash-can"></i> 삭제</button>
+                </div>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function deleteWord(id){words=words.filter(w=>w.id!==id);saveData();renderWords();}
+function toggleCardMemorized(id){const item=words.find(w=>w.id===id);if(!item)return;item.memorized=!item.memorized;saveData();renderWords();}
+function toggleHideExtra(){isHideExtra=!isHideExtra;document.getElementById('hideExtraBtn').innerHTML=isHideExtra?`<span class="text-purple-600 font-extrabold">부가정보 숨김</span>`:`부가정보`;renderWords();}
+function toggleHideMemorized(){isHideMemorized=!isHideMemorized;document.getElementById('hideMemBtn').innerHTML=isHideMemorized?`<span class="text-rose-600 font-extrabold">암기숨김 ON</span>`:`암기숨김`;renderWords();}
+function toggleBlurMode(){isBlurMode=!isBlurMode;document.getElementById('blurBtn').innerHTML=isBlurMode?`<span class="text-indigo-600 font-bold">뜻가리기 ON</span>`:`뜻가리기`;renderWords();}
+function toggleSortMode(){const b=document.getElementById('sortBtn');if(sortMode==='newest'){sortMode='oldest';b.innerHTML=`<i class="fa-solid fa-arrow-up-1-9 text-indigo-600"></i> <span class="text-indigo-600 font-extrabold">오래된순</span>`;}else if(sortMode==='oldest'){sortMode='alpha';b.innerHTML=`<i class="fa-solid fa-arrow-down-z-a text-purple-600"></i> <span class="text-purple-600 font-extrabold">A-Z순</span>`;}else{sortMode='newest';b.innerHTML=`<i class="fa-solid fa-arrow-down-9-1 text-slate-400"></i> 최신순`;}renderWords();}
+
+// ── 학습 모달 ──
+let studyList=[],studyIndex=0,studyMode='flashcard',fcFlipped=false,isShuffleOn=false,studyNextTimer=null,autoAdvanceOn=true;
+let wrongWords=[], retryRound=1;
+let choiceDirection='w2m', spellingInputMode='type', blankInputMode='type', blankReadMode='example';
+let tapPool=[], tapAnswer=[], tapCurrentIndex=-1;
+let matchCards=[], matchFlipped=[], matchAttempts=0, matchTimerInterval=null, matchLocked=false;
+let matchAllWords=[], matchCompletedIds=new Set(), matchCarryOverIds=[], matchIntroducedIds=new Set();
+let matchRound=1, matchRoundPairTotal=0, matchRoundMatchedCount=0, matchCurrentRoundWords=[], matchTimeLeft=0, matchGameToken=0;
+let speedRunning=false, speedScore=0, speedCombo=0, speedBestCombo=0, speedCurrentTarget=null, speedTimerInterval=null, speedGameToken=0;
+let speedAllWords=[], speedCompletedIds=new Set(), speedCarryOverIds=[], speedIntroducedIds=new Set();
+let speedRound=1, speedRoundWords=[], speedRoundIndex=0, speedRoundAnsweredIds=[], speedTimeLeft=0;
+let moleRunning=false, moleScore=0, moleCombo=0, moleBestCombo=0, moleTimeLeft=45, moleGameTimer=null, moleTarget=null, moleActiveHole=-1, moleActiveWord='', moleActiveCorrect=false, molePopTimer=null, moleGameToken=0, moleShowDuration=1200;
+const MOLE_HOLE_COUNT=9;
+let recallRunning=false, recallScore=0, recallCombo=0, recallBestCombo=0, recallGameToken=0;
+let recallAllWords=[], recallCompletedIds=new Set(), recallCarryOverIds=[], recallIntroducedIds=new Set();
+let recallRound=1, recallRoundWords=[], recallRoundIndex=0, recallRoundAnsweredIds=[], recallTimeLeft=0, recallTimerInterval=null;
+let recallCurrentTarget=null, recallHintsUsed=0, recallRevealedCount=0, recallTyped='', recallInputMode='keyboard';
+const FALLBACK_WORDS=['apple','banana','computer','freedom','journey','elephant','bicycle','mountain','holiday','kitchen','umbrella','pencil','garden','picture','airport'];
+
+let baseStudyList=[];// 원본 단어 목록 (모드 전환 시 재확장용)
+
+function expandForMode(list, mode, direction){
+    if(mode==='choice'){
+        if(direction==='m2w') return list.map(w=>({...w}));
+        // 뜻 개수만큼 문제 확장
+        const expanded=[];
+        list.forEach(w=>{
+            w.meanings.forEach((m,i)=>{
+                expanded.push({...w, _questionMeaningIdx:i});
+            });
+        });
+        return expanded;
+    } else if(mode==='blank'){
+        // 예문 개수만큼 문제 확장
+        const expanded=[];
+        list.forEach(w=>{
+            if(w.examples.length===0){expanded.push({...w,_questionExIdx:0});return;}
+            w.examples.forEach((_,i)=>{
+                expanded.push({...w, _questionExIdx:i});
+            });
+        });
+        return expanded;
+    } else if(mode==='synonym'){
+        return list.filter(w=>getWordSynonymWords(w).length>0).map(w=>({...w,_synonymWords:getWordSynonymWords(w)}));
+    }
+    return list;
+}
+
+// 단어의 "유의어" 칸(쉼표로 구분된 영단어 목록)을 실제 영단어 배열로 파싱
+function getWordSynonymWords(w){
+    const set=new Set();
+    (w.synonyms||[]).forEach(s=>{
+        (s||'').split(',').forEach(tok=>{
+            const t=tok.trim();
+            if(t)set.add(t);
+        });
+    });
+    return [...set];
+}
+
+function openStudyModal(customList){
+    baseStudyList=customList?[...customList]:getWordsForFolder();
+    if(baseStudyList.length===0){alert("학습할 단어가 없습니다.");return;}
+    studyIndex=0;fcFlipped=false;wrongWords=[];retryRound=1;
+    choiceDirection='w2m';spellingInputMode='type';blankInputMode='type';blankReadMode='example';tapCurrentIndex=-1;
+    if(isShuffleOn)shuffleArray(baseStudyList);
+    document.getElementById('studyModal').classList.remove('hidden');
+    document.getElementById('retryBadge').classList.add('hidden');
+    setStudyMode('flashcard');
+    window.addEventListener('keydown',handleStudyKeys);
+}
+function shuffleArray(arr){for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}}
+function closeStudyModal(){
+    clearTimeout(studyNextTimer);
+    document.getElementById('studyModal').classList.add('hidden');
+    window.removeEventListener('keydown',handleStudyKeys);
+    saveData();renderWords();
+}
+function handleStudyKeys(e){if(e.key==='Escape'){closeStudyModal();return;}if(studyMode==='flashcard'&&(e.key===' '||e.key==='Spacebar')){e.preventDefault();fcFlipped=!fcFlipped;renderStudyCanvas();}else if(e.key==='<'){e.preventDefault();studyPrev();}else if(e.key==='>'){e.preventDefault();studyNext();}else if(e.key==='ArrowLeft'&&document.activeElement?.tagName!=='INPUT')studyPrev();else if(e.key==='ArrowRight'&&document.activeElement?.tagName!=='INPUT')studyNext();}
+function setStudyMode(mode){
+    clearTimeout(studyNextTimer);studyMode=mode;fcFlipped=false;wrongWords=[];
+    document.querySelectorAll('.study-tab').forEach(b=>b.className="px-2.5 py-1.5 rounded-lg study-tab text-slate-400 hover:text-white whitespace-nowrap");
+    document.getElementById('tab_'+mode).className="px-2.5 py-1.5 rounded-lg study-tab bg-indigo-600 text-lemon-ink font-extrabold whitespace-nowrap";
+    document.getElementById('choiceDirBtn').classList.toggle('hidden',mode!=='choice');
+    document.getElementById('spellModeBtn').classList.toggle('hidden',mode!=='spelling');
+    document.getElementById('blankModeBtn').classList.toggle('hidden',mode!=='blank');
+    document.getElementById('blankReadModeBtn').classList.toggle('hidden',mode!=='blank');
+    updateChoiceDirBtn();updateSpellModeBtn();updateBlankModeBtn();updateBlankReadModeBtn();
+    studyList=expandForMode(baseStudyList,mode,choiceDirection);
+    if(isShuffleOn)shuffleArray(studyList);
+    studyIndex=0;
+    if(mode==='synonym'&&studyList.length===0){
+        document.getElementById('studyCanvas').innerHTML=`<div class="text-center"><i class="fa-solid fa-circle-info text-4xl text-indigo-400 mb-3"></i><p class="text-base font-bold text-slate-800">유의어가 등록된 단어가 아직 없어요.</p><p class="text-slate-500 text-sm mt-2 max-w-sm mx-auto">단어 편집 화면의 "≒ 유의어" 칸에 영단어를 입력하면(쉼표로 여러 개 가능)<br>여기서 유의어 찾기를 할 수 있어요.</p></div>`;
+        return;
+    }
+    renderStudyCanvas();
+}
+function toggleAutoAdvance(){
+    autoAdvanceOn=!autoAdvanceOn;const btn=document.getElementById('autoAdvanceBtn');
+    if(!autoAdvanceOn)clearTimeout(studyNextTimer);
+    btn.innerHTML=autoAdvanceOn
+        ?`<i class="fa-solid fa-forward"></i> <span>자동 넘어가기: ON</span>`
+        :`<i class="fa-solid fa-forward text-amber-400"></i> <span class="text-amber-400 font-extrabold">자동 넘어가기: OFF</span>`;
+}
+function scheduleStudyAdvance(delay){
+    if(!autoAdvanceOn)return;
+    studyNextTimer=setTimeout(()=>{if(!document.getElementById('studyModal').classList.contains('hidden'))studyNext();},delay);
+}
+function toggleShuffleMode(){
+    isShuffleOn=!isShuffleOn;const btn=document.getElementById('studyShuffleBtn');clearTimeout(studyNextTimer);
+    if(isShuffleOn){btn.innerHTML=`<i class="fa-solid fa-shuffle text-amber-400"></i> <span class="text-amber-400 font-extrabold">랜덤: ON</span>`;shuffleArray(baseStudyList);}
+    else{btn.innerHTML=`<i class="fa-solid fa-shuffle"></i> <span>랜덤: OFF</span>`;baseStudyList=getWordsForFolder();}
+    studyList=expandForMode(baseStudyList,studyMode,choiceDirection);
+    if(isShuffleOn)shuffleArray(studyList);
+    studyIndex=0;fcFlipped=false;renderStudyCanvas();
+}
+function toggleChoiceDirection(){
+    choiceDirection=choiceDirection==='w2m'?'m2w':'w2m';
+    updateChoiceDirBtn();
+    studyList=expandForMode(baseStudyList,'choice',choiceDirection);
+    if(isShuffleOn)shuffleArray(studyList);
+    studyIndex=0;renderStudyCanvas();
+}
+function updateChoiceDirBtn(){
+    const b=document.getElementById('choiceDirBtn');if(!b)return;
+    b.innerHTML=choiceDirection==='w2m'
+        ?`<i class="fa-solid fa-right-left"></i> <span>단어→뜻</span>`
+        :`<i class="fa-solid fa-right-left text-amber-400"></i> <span class="text-amber-400 font-extrabold">뜻→단어</span>`;
+}
+function toggleSpellingInputMode(){
+    spellingInputMode=spellingInputMode==='type'?'tap':'type';
+    tapCurrentIndex=-1;
+    updateSpellModeBtn();
+    renderStudyCanvas();
+}
+function updateSpellModeBtn(){
+    const b=document.getElementById('spellModeBtn');if(!b)return;
+    b.innerHTML=spellingInputMode==='type'
+        ?`<i class="fa-solid fa-keyboard"></i> <span>직접입력</span>`
+        :`<i class="fa-solid fa-hand-pointer text-amber-400"></i> <span class="text-amber-400 font-extrabold">글자선택</span>`;
+}
+function toggleBlankInputMode(){
+    blankInputMode=blankInputMode==='type'?'choice':'type';
+    updateBlankModeBtn();
+    renderStudyCanvas();
+}
+function toggleBlankReadMode(){
+    blankReadMode=blankReadMode==='example'?'word':'example';
+    updateBlankReadModeBtn();
+}
+function updateBlankReadModeBtn(){
+    const b=document.getElementById('blankReadModeBtn');if(!b)return;
+    b.innerHTML=blankReadMode==='example'
+        ?`<i class="fa-solid fa-volume-high"></i> <span>예문 읽기</span>`
+        :`<i class="fa-solid fa-volume-high text-amber-400"></i> <span class="text-amber-400 font-extrabold">단어만 발음</span>`;
+}
+function updateBlankModeBtn(){
+    const b=document.getElementById('blankModeBtn');if(!b)return;
+    b.innerHTML=blankInputMode==='type'
+        ?`<i class="fa-solid fa-keyboard"></i> <span>직접입력</span>`
+        :`<i class="fa-solid fa-hand-pointer text-amber-400"></i> <span class="text-amber-400 font-extrabold">단어선택</span>`;
+}
+function studyPrev(){clearTimeout(studyNextTimer);if(studyIndex>0){studyIndex--;fcFlipped=false;renderStudyCanvas();}else alert("첫 단어입니다.");}
+
+function studyNext(){
+    clearTimeout(studyNextTimer);
+    if(studyIndex<studyList.length-1){studyIndex++;fcFlipped=false;renderStudyCanvas();return;}
+    // 라운드 종료
+    const unique=[...new Map(wrongWords.map(w=>[w.id+'_'+(w._questionMeaningIdx??w._questionExIdx??0),w])).values()];
+    if(unique.length>0){
+        wrongWords=[];retryRound++;
+        studyList=unique;studyIndex=0;fcFlipped=false;
+        const badge=document.getElementById('retryBadge');
+        badge.textContent=`재학습 ${retryRound-1}회차`;badge.classList.remove('hidden');
+        const canvas=document.getElementById('studyCanvas');
+        canvas.innerHTML=`<div class="text-center"><i class="fa-solid fa-rotate-right text-5xl text-amber-400 mb-4"></i><p class="text-2xl font-black text-slate-800">재학습 시작</p><p class="text-slate-500 mt-2 text-sm">틀린 단어 <strong>${studyList.length}개</strong>를 다시 학습합니다</p></div>`;
+        studyNextTimer=setTimeout(()=>renderStudyCanvas(),1800);
+    } else {
+        document.getElementById('studyCanvas').innerHTML=`<div class="text-center"><i class="fa-solid fa-trophy text-5xl text-amber-400 mb-4"></i><p class="text-2xl font-black text-slate-800">완료! 🎉</p><p class="text-slate-500 mt-2 text-sm">모든 단어를 맞혔습니다</p><button onclick="closeStudyModal()" class="mt-5 bg-indigo-600 text-lemon-ink px-6 py-2.5 rounded-xl font-bold text-sm">닫기</button></div>`;
+    }
+}
+
+function addWrongWord(item){
+    if(!wrongWords.some(w=>w.id===item.id))wrongWords.push(item);
+    const t=words.find(w=>w.id===item.id);
+    if(t)t.wrongCount=(t.wrongCount||0)+1;
+}
+
+function renderStudyMemBtn(){
+    const item=studyList[studyIndex];const b=document.getElementById('studyMemBtn');if(!item||!b)return;
+    if(item.memorized){b.innerHTML=`<i class="fa-solid fa-circle-check text-emerald-400 text-lg"></i> <span>암기 완료</span>`;b.className="flex-1 py-3 rounded-2xl font-extrabold text-sm transition border flex items-center justify-center gap-2 shadow-lg bg-emerald-950/80 border-emerald-500 text-emerald-200";}
+    else{b.innerHTML=`<i class="fa-solid fa-brain text-amber-400 text-lg"></i> <span>암기 완료로 체크</span>`;b.className="flex-1 py-3 rounded-2xl font-extrabold text-sm transition border flex items-center justify-center gap-2 shadow-lg bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200";}
+}
+function toggleStudyMemorized(){const item=studyList[studyIndex];if(!item)return;item.memorized=!item.memorized;const t=words.find(w=>w.id===item.id);if(t)t.memorized=item.memorized;saveData();renderStudyMemBtn();}
+
+function renderStudyCanvas(){
+    const item=studyList[studyIndex];if(!item)return;
+    markReviewed(item.id);
+    document.getElementById('studyProgress').innerText=`${studyIndex+1} / ${studyList.length}`;
+    renderStudyMemBtn();
+    const canvas=document.getElementById('studyCanvas');
+
+    if(studyMode==='flashcard'){
+        if(!fcFlipped){
+            canvas.innerHTML=`<div class="absolute top-4 right-4"><button onclick="event.stopPropagation();doSpeak('${item.word.replace(/'/g,"\\'")}' )" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-600 flex items-center justify-center text-lg transition"><i class="fa-solid fa-volume-high"></i></button></div>
+<span class="text-xs font-extrabold text-indigo-600 uppercase tracking-widest mb-3 block">Word</span>
+<h3 onclick="fcFlipped=!fcFlipped;renderStudyCanvas();" class="text-4xl sm:text-6xl font-black text-slate-900 cursor-pointer py-4 break-all">${item.word}</h3>
+<div class="absolute bottom-4 text-xs text-slate-400 animate-pulse">탭하면 뜻 공개</div>`;
+            doSpeak(item.word);
+        } else {
+            const mHtml=item.meanings.map((m,i)=>{const s=item.synonyms[i]?`<span class="text-xs font-bold text-purple-600 ml-2">≒ ${item.synonyms[i]}</span>`:'';return `<div class="flex items-start gap-2 text-left font-bold text-lg sm:text-2xl text-slate-900"><span class="bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-lg text-sm mt-0.5 font-mono shrink-0">${i+1}</span><div class="flex-1">${m}${s}</div></div>`;}).join('');
+            canvas.innerHTML=`<div class="absolute top-4 right-4"><button onclick="event.stopPropagation();doSpeak('${item.word.replace(/'/g,"\\'")}' )" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-600 flex items-center justify-center text-lg transition"><i class="fa-solid fa-volume-high"></i></button></div>
+<span class="text-xs font-extrabold text-emerald-600 uppercase tracking-widest mb-3 block">Meanings</span>
+<div onclick="fcFlipped=!fcFlipped;renderStudyCanvas();" class="space-y-3 w-full max-w-lg mx-auto overflow-y-auto max-h-52 cursor-pointer">${mHtml}</div>
+${item.examples[0]?`<div class="mt-4 pt-4 border-t border-slate-100 w-full max-w-lg text-left"><span class="text-[10px] font-extrabold text-slate-400 uppercase block mb-1">Example</span><p class="text-sm text-slate-600 italic">"${item.examples[0]}"</p></div>`:''}
+<div class="absolute bottom-4 text-xs text-slate-400">다시 탭하면 앞면 복귀</div>`;
+        }
+    } else if(studyMode==='spelling'){
+        if(spellingInputMode==='tap'){
+            if(tapCurrentIndex!==studyIndex){initTapSpelling(item.word);tapCurrentIndex=studyIndex;}
+            const slots=item.word.split('').map((ch,i)=>{
+                const filledId=tapAnswer[i];
+                const filledChar=filledId!==undefined?tapPool.find(p=>p.id===filledId)?.char:'';
+                return `<div class="w-9 h-11 sm:w-11 sm:h-12 flex items-center justify-center border-b-4 ${filledChar?'border-indigo-600 text-slate-900':'border-slate-300 text-transparent'} text-xl sm:text-2xl font-black uppercase">${filledChar||'_'}</div>`;
+            }).join('');
+            const poolBtns=tapPool.map(p=>`<button onclick="tapLetter(${p.id})" ${p.used?'disabled':''} class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl border font-black text-lg uppercase transition ${p.used?'bg-slate-100 border-slate-100 text-slate-300 cursor-default':'bg-white border-slate-300 hover:border-indigo-500 hover:bg-indigo-50 text-slate-800'}">${p.char}</button>`).join('');
+            canvas.innerHTML=`<span class="text-xs font-extrabold text-amber-600 uppercase tracking-widest mb-2 block">🔤 뜻을 보고 알파벳을 순서대로 선택하세요</span>
+<div class="text-lg sm:text-2xl font-black text-slate-900 mb-6 bg-slate-100 px-6 py-4 rounded-2xl max-w-lg w-full break-all">${item.meanings.join(', ')}</div>
+<div class="flex flex-wrap justify-center gap-1.5 mb-6">${slots}</div>
+<div class="flex flex-wrap justify-center gap-2 max-w-md mb-4">${poolBtns}</div>
+<div class="flex gap-2"><button onclick="tapUndo()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-sm transition"><i class="fa-solid fa-delete-left"></i> 지우기</button><button onclick="tapCheckNow()" class="bg-indigo-600 hover:bg-indigo-700 text-lemon-ink font-bold px-5 py-2.5 rounded-xl text-sm transition">확인</button></div>
+<div id="spellFb" class="mt-4 min-h-[28px] text-sm font-extrabold"></div>`;
+        } else {
+            canvas.innerHTML=`<span class="text-xs font-extrabold text-amber-600 uppercase tracking-widest mb-2 block">✍️ 뜻을 보고 영어 단어를 입력하세요</span>
+<div class="text-lg sm:text-2xl font-black text-slate-900 mb-6 bg-slate-100 px-6 py-4 rounded-2xl max-w-lg w-full break-all">${item.meanings.join(', ')}</div>
+<div class="flex gap-2 max-w-sm w-full"><input type="text" id="spellInp" placeholder="철자 입력" onkeydown="if(event.key==='Enter')checkSpell()" class="flex-1 bg-white border border-slate-300 rounded-2xl px-4 py-3 text-center text-xl font-bold text-slate-900 focus:outline-none focus:border-indigo-600 tracking-wider" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button onclick="checkSpell()" class="bg-indigo-600 hover:bg-indigo-700 text-lemon-ink font-bold px-5 py-3 rounded-2xl text-sm transition">확인</button></div>
+<div id="spellFb" class="mt-4 min-h-[28px] text-sm font-extrabold"></div>`;
+            setTimeout(()=>document.getElementById('spellInp')?.focus(),50);
+        }
+    } else if(studyMode==='choice'){
+        if(choiceDirection==='m2w'){
+            const _ck='_chm2w';
+            if(!item[_ck])item[_ck]=generateChoices(item,'m2w');
+            item._choices=item[_ck];
+            const btns=item._choices.map((ch,idx)=>`<button onclick="selectChoice(${idx},this)" class="choice-btn w-full bg-slate-50 hover:bg-indigo-50/60 border border-slate-200 p-3.5 rounded-2xl text-sm font-bold text-slate-700 transition text-left flex items-center justify-between group/cb"><span><span class="text-xs bg-white group-hover/cb:bg-indigo-600 text-slate-500 group-hover/cb:text-lemon-ink border border-slate-200 px-2 py-0.5 rounded-lg mr-2 font-mono transition">${idx+1}</span>${ch.text}</span><span class="res-icon hidden ml-2"></span></button>`).join('');
+            canvas.innerHTML=`<span class="text-xs font-bold text-emerald-600 uppercase tracking-widest mb-2 block">Meaning</span>
+<div class="text-lg sm:text-2xl font-black text-slate-900 mb-6 max-w-lg break-words">${item.meanings.join(' / ')}</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full max-w-xl">${btns}</div>`;
+        } else {
+            doSpeak(item.word);
+            const _ck='_ch'+( item._questionMeaningIdx??0);
+            if(!item[_ck])item[_ck]=generateChoices(item,'w2m');
+            item._choices=item[_ck];
+            const mIdx=item._questionMeaningIdx??0;
+            const mLabel=item.meanings.length>1?`<span class="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded font-mono ml-2">${mIdx+1}번 뜻</span>`:'';
+            const btns=item._choices.map((ch,idx)=>`<button onclick="selectChoice(${idx},this)" class="choice-btn w-full bg-slate-50 hover:bg-indigo-50/60 border border-slate-200 p-3.5 rounded-2xl text-sm font-bold text-slate-700 transition text-left flex items-center justify-between group/cb"><span><span class="text-xs bg-white group-hover/cb:bg-indigo-600 text-slate-500 group-hover/cb:text-lemon-ink border border-slate-200 px-2 py-0.5 rounded-lg mr-2 font-mono transition">${idx+1}</span>${ch.text}</span><span class="res-icon hidden ml-2"></span></button>`).join('');
+            canvas.innerHTML=`<span class="text-xs font-bold text-indigo-600 uppercase tracking-widest mb-2 block">Word ${mLabel}</span>
+<h3 class="text-4xl sm:text-5xl font-black text-slate-900 select-text mb-6 break-all">${item.word}</h3>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full max-w-xl">${btns}</div>`;
+        }
+    } else if(studyMode==='blank'){
+        const exIdx=item._questionExIdx??0;
+        const ex=item.examples[exIdx];
+        if(!ex){canvas.innerHTML=`<i class="fa-solid fa-circle-exclamation text-4xl text-amber-500 mb-3 block"></i><p class="text-base font-bold text-slate-800">등록된 예문이 없습니다.</p>`;return;}
+        const exLabel=item.examples.length>1?`<span class="text-[10px] bg-teal-100 text-teal-700 px-2 py-0.5 rounded font-mono ml-1">${exIdx+1}번 예문</span>`:'';
+        let reg=new RegExp(escapeRegExp(item.word),'gi');let masked=ex.replace(reg,`<span class="mx-1 text-amber-600 font-mono underline font-bold">[ ________ ]</span>`);
+        if(masked===ex){const sr=new RegExp('\\b'+escapeRegExp(item.word.slice(0,4))+'\\w*','gi');masked=ex.replace(sr,`<span class="mx-1 text-amber-600 font-mono underline font-bold">[ ________ ]</span>`);}
+        const header=`<span class="text-xs font-extrabold text-teal-600 uppercase tracking-widest mb-2 block">🕳️ 빈칸을 맞혀보세요 ${exLabel}</span>
+<div class="text-base sm:text-lg font-medium text-slate-800 mb-3 max-w-lg leading-relaxed bg-slate-50 p-4 rounded-2xl border border-slate-200">"${masked}"</div>
+<div class="text-xs font-bold text-indigo-900 mb-5 bg-indigo-50 border border-indigo-200 px-3 py-2 rounded-xl">💡 힌트: ${item.meanings.join(', ')}</div>`;
+        if(blankInputMode==='choice'){
+            if(!item._blankChoices){
+                const pool=words.filter(w=>w.id!==item.id).map(w=>w.word);
+                const distractors=[...new Set([...pool,...FALLBACK_WORDS])]
+                    .filter(w=>w&&w.toLowerCase()!==item.word.toLowerCase())
+                    .sort(()=>Math.random()-0.5).slice(0,3);
+                item._blankChoices=[{text:item.word,correct:true},...distractors.map(w=>({text:w,correct:false}))].sort(()=>Math.random()-0.5);
+            }
+            const btns=item._blankChoices.map((c,idx)=>`<button onclick="selectBlankChoice(${idx},this)" class="choice-btn bg-slate-50 hover:bg-teal-50/60 border border-slate-200 p-3.5 rounded-2xl text-sm font-bold text-slate-700 transition">${escapeHtml(c.text)}</button>`).join('');
+            canvas.innerHTML=`${header}
+<div class="grid grid-cols-2 gap-2.5 w-full max-w-md">${btns}</div>
+<div id="blankFb" class="mt-4 min-h-[28px] text-sm font-extrabold"></div>`;
+        } else {
+            canvas.innerHTML=`${header}
+<div class="flex gap-2 max-w-sm w-full"><input type="text" id="blankInp" placeholder="정답 입력" onkeydown="if(event.key==='Enter')checkBlank()" class="flex-1 bg-white border border-slate-300 rounded-2xl px-4 py-3 text-center text-lg font-bold text-slate-900 focus:outline-none focus:border-teal-600" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button onclick="checkBlank()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold px-5 py-3 rounded-2xl text-sm transition">확인</button></div>
+<div id="blankFb" class="mt-4 min-h-[28px] text-sm font-extrabold"></div>`;
+            setTimeout(()=>document.getElementById('blankInp')?.focus(),50);
+        }
+    } else if(studyMode==='synonym'){
+        if(!item._synCandidates){
+            const correctWords=[...item._synonymWords];
+            shuffleArray(correctWords);
+            const correctLower=new Set(correctWords.map(w=>w.toLowerCase()));
+            const shownCorrect=correctWords.slice(0,5);
+            let distractorPool=baseStudyList.map(w=>w.word)
+                .concat(FALLBACK_WORDS)
+                .filter(w=>w.toLowerCase()!==item.word.toLowerCase()&&!correctLower.has(w.toLowerCase()));
+            distractorPool=[...new Set(distractorPool)];
+            shuffleArray(distractorPool);
+            const distractorCount=Math.max(2,Math.min(6,8-shownCorrect.length,distractorPool.length));
+            const distractors=distractorPool.slice(0,distractorCount);
+            let candidates=[...shownCorrect.map(w=>({word:w,correct:true})),...distractors.map(w=>({word:w,correct:false}))];
+            shuffleArray(candidates);
+            item._synCandidates=candidates;
+            item._synSelected=new Set();
+            item._synChecked=false;
+            item._synPositions=scatterPositions(candidates.length);
+        }
+        renderSynonymCanvas(item);
+    }
+}
+function scatterPositions(n){
+    const positions=[];
+    for(let i=0;i<n;i++){
+        const angle=(360/n)*i+(Math.random()*20-10);
+        const radius=30+Math.random()*16;
+        const rad=angle*Math.PI/180;
+        let left=50+radius*Math.cos(rad);
+        let top=50+radius*Math.sin(rad)*0.85;
+        left=Math.max(10,Math.min(90,left));
+        top=Math.max(10,Math.min(90,top));
+        positions.push({left,top});
+    }
+    return positions;
+}
+function renderSynonymCanvas(item){
+    const canvas=document.getElementById('studyCanvas');if(!canvas)return;
+    const candidates=item._synCandidates, positions=item._synPositions;
+    const checked=item._synChecked, selected=item._synSelected;
+    const bubbles=candidates.map((c,i)=>{
+        const pos=positions[i], isSel=selected.has(i);
+        let cls='bg-white border-slate-300 text-slate-700 hover:border-indigo-400';
+        if(checked){
+            if(c.correct&&isSel)cls='bg-emerald-100 border-emerald-500 text-emerald-800';
+            else if(c.correct&&!isSel)cls='bg-amber-50 border-amber-400 text-amber-700 border-dashed';
+            else if(!c.correct&&isSel)cls='bg-rose-100 border-rose-500 text-rose-700';
+            else cls='bg-slate-50 border-slate-200 text-slate-400';
+        } else if(isSel){
+            cls='bg-indigo-100 border-indigo-500 text-indigo-800';
+        }
+        return `<button ${checked?'disabled':''} onclick="toggleSynonymPick(${i})" style="left:${pos.left}%;top:${pos.top}%;" class="absolute -translate-x-1/2 -translate-y-1/2 px-3 py-2 rounded-xl border-2 text-xs sm:text-sm font-bold transition select-none ${cls}">${escapeHtml(c.word)}</button>`;
+    }).join('');
+    canvas.innerHTML=`
+    <span class="text-xs font-extrabold text-indigo-600 uppercase tracking-widest mb-2 block">🔗 유의어를 모두 골라보세요</span>
+    <div class="relative w-full h-64 sm:h-72">
+        <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-indigo-600 text-lemon-ink font-black text-lg sm:text-2xl px-5 py-3 rounded-2xl shadow-lg z-10">${escapeHtml(item.word)}</div>
+        ${bubbles}
+    </div>
+    <div class="mt-4 flex flex-col items-center gap-2">
+        <div id="synonymFeedback" class="text-sm font-extrabold min-h-[24px]"></div>
+        ${checked?'':`<button onclick="checkSynonymAnswer()" class="bg-indigo-600 hover:bg-indigo-700 text-lemon-ink font-bold px-6 py-2.5 rounded-xl text-sm transition">확인</button>`}
+    </div>`;
+}
+function toggleSynonymPick(idx){
+    const item=studyList[studyIndex];if(!item||item._synChecked)return;
+    if(item._synSelected.has(idx))item._synSelected.delete(idx);
+    else item._synSelected.add(idx);
+    renderSynonymCanvas(item);
+}
+function checkSynonymAnswer(){
+    const item=studyList[studyIndex];if(!item||item._synChecked)return;
+    item._synChecked=true;
+    const correctIdxs=new Set(item._synCandidates.map((c,i)=>c.correct?i:null).filter(i=>i!==null));
+    const selected=item._synSelected;
+    const allCorrectPicked=[...correctIdxs].every(i=>selected.has(i));
+    const noWrongPicked=[...selected].every(i=>correctIdxs.has(i));
+    const perfect=allCorrectPicked&&noWrongPicked&&correctIdxs.size>0;
+    if(!perfect)addWrongWord(item);
+    renderSynonymCanvas(item);
+    const fb=document.getElementById('synonymFeedback');
+    if(fb)fb.innerHTML=perfect?`<span class="text-emerald-600"><i class="fa-solid fa-circle-check"></i> 정답!</span>`:`<span class="text-rose-600">아쉬워요 — 초록/점선 표시가 정답이에요</span>`;
+    scheduleStudyAdvance(1800);
+}
+
+function checkSpell(){
+    const u=document.getElementById('spellInp')?.value||'';
+    checkSpellResult(u);
+}
+function checkSpellResult(userAnswerRaw){
+    clearTimeout(studyNextTimer);
+    const u=(userAnswerRaw||'').trim().toLowerCase(),r=studyList[studyIndex].word.toLowerCase(),fb=document.getElementById('spellFb');if(!fb)return;
+    if(u===r){fb.innerHTML=`<span class="text-emerald-600 font-black flex items-center justify-center gap-1.5"><i class="fa-solid fa-circle-check"></i> 정답!</span>`;doSpeak(r);}
+    else{addWrongWord(studyList[studyIndex]);fb.innerHTML=`<span class="text-rose-600">오답 — 정답: <strong class="underline font-mono">${studyList[studyIndex].word}</strong></span>`;}
+    document.getElementById('spellInp')?.blur();
+    scheduleStudyAdvance(1400);
+}
+function initTapSpelling(word){
+    tapPool=word.toLowerCase().split('').map((c,i)=>({char:c,id:i,used:false}));
+    shuffleArray(tapPool);
+    tapAnswer=[];
+}
+function tapLetter(id){
+    const p=tapPool.find(x=>x.id===id);if(!p||p.used)return;
+    p.used=true;tapAnswer.push(id);renderStudyCanvas();
+    if(tapAnswer.length===tapPool.length)tapCheckNow();
+}
+function tapUndo(){
+    if(tapAnswer.length===0)return;
+    const lastId=tapAnswer.pop();const p=tapPool.find(x=>x.id===lastId);if(p)p.used=false;
+    renderStudyCanvas();
+}
+function tapCheckNow(){
+    const answer=tapAnswer.map(id=>tapPool.find(p=>p.id===id).char).join('');
+    checkSpellResult(answer);
+}
+
+function checkBlank(){
+    clearTimeout(studyNextTimer);
+    const item=studyList[studyIndex];
+    const u=document.getElementById('blankInp')?.value.trim().toLowerCase(),r=item.word.toLowerCase();
+    resolveBlankResult(item,u===r);
+}
+function selectBlankChoice(idx,el){
+    clearTimeout(studyNextTimer);
+    const item=studyList[studyIndex];
+    const choice=item._blankChoices[idx];
+    document.querySelectorAll('.choice-btn').forEach(b=>b.style.pointerEvents='none');
+    if(choice.correct){
+        el.className="choice-btn bg-emerald-600 border border-emerald-500 p-3.5 rounded-2xl text-sm font-bold text-white transition";
+    } else {
+        el.className="choice-btn bg-rose-600 border border-rose-500 p-3.5 rounded-2xl text-sm font-bold text-white transition";
+        const ci=item._blankChoices.findIndex(c=>c.correct);
+        const cb=document.querySelectorAll('.choice-btn')[ci];
+        if(cb)cb.className="choice-btn bg-emerald-50 border border-emerald-400 p-3.5 rounded-2xl text-sm font-bold text-emerald-900 transition";
+    }
+    resolveBlankResult(item,choice.correct);
+}
+function resolveBlankResult(item,isCorrect){
+    const fb=document.getElementById('blankFb');if(!fb)return;
+    document.getElementById('blankInp')?.blur();
+    if(isCorrect){
+        fb.innerHTML=`<span class="text-emerald-600 font-black flex items-center justify-center gap-1.5"><i class="fa-solid fa-circle-check"></i> 정답!</span>`;
+        const exText=blankReadMode==='word'?item.word:(item.examples[item._questionExIdx??0]||item.examples[0]||item.word);
+        // TTS 끝난 후 이동
+        if('speechSynthesis' in window){
+            window.speechSynthesis.cancel();
+            const utt=new SpeechSynthesisUtterance(exText);utt.lang='en-US';utt.rate=0.9;
+            utt.onend=()=>{scheduleStudyAdvance(600);};
+            utt.onerror=()=>{scheduleStudyAdvance(600);};
+            window.speechSynthesis.speak(utt);
+        } else {
+            scheduleStudyAdvance(1500);
+        }
+    } else {
+        addWrongWord(item);
+        fb.innerHTML=`<span class="text-rose-600">오답 — 정답: <strong class="underline font-mono">${item.word}</strong></span>`;
+        scheduleStudyAdvance(1400);
+    }
+}
+
+function generateChoices(target,direction){
+    if(direction==='m2w'){
+        const correct=target.word;
+        let pool=words.filter(w=>w.id!==target.id).map(w=>w.word);
+        pool=[...pool,...FALLBACK_WORDS].filter(w=>w&&w.toLowerCase()!==correct.toLowerCase());
+        pool=[...new Set(pool)].sort(()=>Math.random()-0.5);
+        const wrongs=pool.slice(0,3);
+        while(wrongs.length<3)wrongs.push('???');
+        return [{text:correct,correct:true},...wrongs.map(w=>({text:w,correct:false}))].sort(()=>Math.random()-0.5);
+    }
+    const mIdx=target._questionMeaningIdx??0;
+    const correct=target.meanings[mIdx]||target.meanings[0]||'뜻 없음';
+    // 오답 풀: 다른 단어의 뜻들 (모든 meanings 포함)
+    let pool=[];
+    words.filter(w=>w.id!==target.id).forEach(w=>w.meanings.forEach(m=>{if(m&&m!==correct)pool.push(m);}));
+    const fb=['매우 아름다운','개발을 진행하다','갑작스러운 사고','전통적인 문화','위험을 감수하다'];
+    pool=[...pool,...fb].sort(()=>Math.random()-0.5);
+    const wrongs=[];for(let i=0;i<pool.length;i++){if(pool[i]!==correct&&!wrongs.includes(pool[i])){wrongs.push(pool[i]);if(wrongs.length===3)break;}}
+    return[{text:correct,correct:true},{text:wrongs[0]||'A',correct:false},{text:wrongs[1]||'B',correct:false},{text:wrongs[2]||'C',correct:false}].sort(()=>Math.random()-0.5);
+}
+
+function selectChoice(idx,el){
+    clearTimeout(studyNextTimer);
+    const item=studyList[studyIndex],sel=item._choices[idx];
+    document.querySelectorAll('.choice-btn').forEach(b=>b.style.pointerEvents='none');
+    if(sel.correct){
+        el.className="choice-btn w-full bg-emerald-600 border border-emerald-500 p-3.5 rounded-2xl text-sm font-bold text-white text-left flex items-center justify-between";
+        el.querySelector('.res-icon').innerHTML='<i class="fa-solid fa-check text-white text-lg"></i>';el.querySelector('.res-icon').classList.remove('hidden');
+        doSpeak(item.word);
+    } else {
+        addWrongWord(item);
+        el.className="choice-btn w-full bg-rose-600 border border-rose-500 p-3.5 rounded-2xl text-sm font-bold text-white text-left flex items-center justify-between";
+        el.querySelector('.res-icon').innerHTML='<i class="fa-solid fa-xmark text-white text-lg"></i>';el.querySelector('.res-icon').classList.remove('hidden');
+        const ci=item._choices.findIndex(c=>c.correct),cb=document.querySelectorAll('.choice-btn')[ci];
+        if(cb)cb.className="choice-btn w-full bg-emerald-50 border border-emerald-400 p-3.5 rounded-2xl text-sm font-bold text-emerald-900 text-left flex items-center justify-between";
+    }
+    scheduleStudyAdvance(1400);
+}
+
+// ── 게임 센터 ──
+let gameWordPool=[], activeGameId=null, activeGameSession=0;
+const GAME_LIST=[
+    {id:'match',icon:'🧩',name:'짝맞추기',desc:'제한시간 안에 카드를 뒤집어 단어-뜻 짝을 맞춰보세요. 못다 맞춘 단어는 다음 라운드에 다시 나와요.',color:'from-yellow-500 to-amber-600',start:startMatchGame},
+    {id:'speed',icon:'⚡',name:'스피드 매치',desc:'제한시간 안에 최대한 빠르게 정답을 맞혀 콤보 점수를 쌓아보세요. 못다 푼 단어는 다음 라운드에 다시 나와요.',color:'from-amber-500 to-rose-500',start:startSpeedGame},
+    {id:'mole',icon:'🔨',name:'두더지 잡기',desc:'뜻에 맞는 단어가 튀어나올 때만 빠르게 탭하세요!',color:'from-amber-600 to-lime-600',start:startMoleGame},
+    {id:'recall',icon:'🧠',name:'기억 소환 챌린지',desc:'선택지 없이 뜻만 보고 단어를 직접 입력하세요. 힌트를 적게 쓸수록 점수가 높아져요!',color:'from-sky-600 to-teal-500',start:startRecallGame}
+];
+function openGameCenterModal(){
+    gameWordPool=getWordsForFolder();
+    if(gameWordPool.length===0){alert("게임을 하려면 단어가 있어야 합니다.");return;}
+    document.getElementById('gameCenterModal').classList.remove('hidden');
+    renderGameSelection();
+    window.addEventListener('keydown',handleGameCenterKeys);
+}
+function closeGameCenterModal(){
+    activeGameSession++;
+    clearInterval(matchTimerInterval);clearInterval(speedTimerInterval);clearInterval(moleGameTimer);clearTimeout(molePopTimer);clearInterval(recallTimerInterval);
+    document.getElementById('gameCenterModal').classList.add('hidden');
+    window.removeEventListener('keydown',handleGameCenterKeys);
+    saveData();renderWords();
+}
+function handleGameCenterKeys(e){
+    if(e.key!=='Escape')return;
+    if(activeGameId)backToGameSelection();
+    else closeGameCenterModal();
+}
+function renderGameSelection(){
+    activeGameId=null;activeGameSession++;
+    clearInterval(matchTimerInterval);clearInterval(speedTimerInterval);clearInterval(moleGameTimer);clearTimeout(molePopTimer);clearInterval(recallTimerInterval);
+    document.getElementById('gameCenterBackBtn').classList.add('hidden');
+    document.getElementById('gameCenterTitle').innerHTML=`<i class="fa-solid fa-dice text-rose-400"></i> 게임 센터`;
+    document.getElementById('gameCenterCanvas').innerHTML=`<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-2xl">
+        ${GAME_LIST.map(g=>`<button onclick="startGame('${g.id}')" class="text-left bg-gradient-to-br ${g.color} text-white rounded-2xl p-5 shadow-lg hover:scale-[1.02] transition flex flex-col gap-2">
+            <span class="text-3xl">${g.icon}</span>
+            <span class="text-lg font-black">${g.name}</span>
+            <span class="text-xs text-white/80 font-medium">${g.desc}</span>
+        </button>`).join('')}
+    </div>`;
+}
+function startGame(id){
+    const g=GAME_LIST.find(x=>x.id===id);if(!g)return;
+    activeGameId=id;activeGameSession++;
+    document.getElementById('gameCenterBackBtn').classList.remove('hidden');
+    document.getElementById('gameCenterTitle').innerHTML=`<span>${g.icon}</span> ${g.name}`;
+    g.start(activeGameSession);
+}
+function backToGameSelection(){ renderGameSelection(); }
+
+// ── 게임 이펙트(사운드 · 이펙트) ──
+let audioCtx=null;
+function getAudioCtx(){
+    if(!audioCtx){try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return null;}}
+    if(audioCtx.state==='suspended')audioCtx.resume();
+    return audioCtx;
+}
+function playTone(freq,duration,type,startTime,gainPeak){
+    const ctx=getAudioCtx();if(!ctx)return;
+    const osc=ctx.createOscillator(),gain=ctx.createGain();
+    osc.type=type||'sine';osc.frequency.value=freq;
+    osc.connect(gain);gain.connect(ctx.destination);
+    const t=ctx.currentTime+(startTime||0);
+    gain.gain.setValueAtTime(0,t);
+    gain.gain.linearRampToValueAtTime(gainPeak||0.2,t+0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001,t+duration);
+    osc.start(t);osc.stop(t+duration+0.02);
+}
+function playCorrectSound(){playTone(523.25,0.12,'triangle',0,0.18);playTone(659.25,0.12,'triangle',0.08,0.18);playTone(783.99,0.18,'triangle',0.16,0.2);}
+function playWrongSound(){playTone(160,0.25,'sawtooth',0,0.15);playTone(110,0.3,'sawtooth',0.08,0.15);}
+function playFanfareSound(){[523.25,659.25,783.99,1046.5].forEach((f,i)=>playTone(f,0.22,'triangle',i*0.12,0.22));}
+function burstConfetti(container){
+    if(!container)return;
+    const colors=['#ffe633','#f59e0b','#10b981','#ec4899','#3b82f6'];
+    for(let i=0;i<24;i++){
+        const el=document.createElement('div');
+        const size=6+Math.random()*6;
+        el.style.cssText=`position:absolute;left:50%;top:40%;width:${size}px;height:${size}px;background:${colors[i%colors.length]};border-radius:${Math.random()<0.5?'50%':'2px'};pointer-events:none;z-index:30;`;
+        const angle=Math.random()*Math.PI*2,dist=60+Math.random()*90;
+        const dx=Math.cos(angle)*dist,dy=Math.sin(angle)*dist-40;
+        container.appendChild(el);
+        el.animate([
+            {transform:'translate(-50%,-50%) scale(1)',opacity:1},
+            {transform:`translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${Math.random()*360}deg) scale(0.4)`,opacity:0}
+        ],{duration:700+Math.random()*400,easing:'cubic-bezier(.22,.68,.32,.99)'});
+        setTimeout(()=>el.remove(),1200);
+    }
+}
+function shakeElement(el){
+    if(!el)return;
+    el.animate([{transform:'translateX(0)'},{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:350,easing:'ease-in-out'});
+}
+function popFloatingText(anchorEl,text,color){
+    const parent=anchorEl.closest('.relative')||anchorEl.parentElement;
+    if(!parent)return;
+    const parentRect=parent.getBoundingClientRect(),rect=anchorEl.getBoundingClientRect();
+    const el=document.createElement('div');
+    el.textContent=text;
+    el.style.cssText=`position:absolute;left:${rect.left-parentRect.left+rect.width/2}px;top:${rect.top-parentRect.top}px;transform:translate(-50%,0);color:${color||'#f59e0b'};font-weight:900;font-size:20px;pointer-events:none;z-index:30;`;
+    parent.appendChild(el);
+    el.animate([{transform:'translate(-50%,0)',opacity:1},{transform:'translate(-50%,-40px)',opacity:0}],{duration:700,easing:'ease-out'});
+    setTimeout(()=>el.remove(),750);
+}
+
+// ── 짝 맞추기 게임 (제한시간 · 이월 라운드) ──
+function startMatchGame(session){
+    matchGameToken=session;
+    clearInterval(matchTimerInterval);
+    if(gameWordPool.length<2){
+        document.getElementById('gameCenterCanvas').innerHTML=`<div class="text-center"><i class="fa-solid fa-circle-exclamation text-4xl text-amber-500 mb-3"></i><p class="text-base font-bold text-slate-800">짝 맞추기를 하려면 단어가 2개 이상 필요합니다.</p></div>`;
+        return;
+    }
+    matchAllWords=[...gameWordPool];
+    matchCompletedIds=new Set();matchCarryOverIds=[];matchIntroducedIds=new Set();
+    matchRound=1;matchAttempts=0;
+    startMatchRound();
+}
+function assembleMatchRoundWords(){
+    const remaining=matchAllWords.filter(w=>!matchCompletedIds.has(w.id));
+    if(remaining.length===0)return[];
+    const carry=remaining.filter(w=>matchCarryOverIds.includes(w.id));
+    const fresh=remaining.filter(w=>!matchIntroducedIds.has(w.id));
+    shuffleArray(fresh);
+    const roundWords=[...carry];
+    for(const w of fresh){ if(roundWords.length>=6)break; roundWords.push(w); }
+    matchCarryOverIds=[];
+    roundWords.forEach(w=>matchIntroducedIds.add(w.id));
+    return roundWords;
+}
+function startMatchRound(){
+    if(matchGameToken!==activeGameSession)return;
+    clearInterval(matchTimerInterval);
+    const roundWords=assembleMatchRoundWords();
+    if(roundWords.length===0){showMatchComplete();return;}
+    matchCurrentRoundWords=roundWords;
+    let cardsArr=[];
+    roundWords.forEach(w=>{
+        cardsArr.push({uid:'w_'+w.id+'_r'+matchRound,wordId:w.id,type:'word',text:w.word,matched:false});
+        cardsArr.push({uid:'m_'+w.id+'_r'+matchRound,wordId:w.id,type:'meaning',text:w.meanings[0],matched:false});
+    });
+    shuffleArray(cardsArr);
+    matchCards=cardsArr;matchFlipped=[];matchLocked=false;
+    matchRoundPairTotal=roundWords.length;matchRoundMatchedCount=0;
+    matchTimeLeft=Math.max(20,Math.min(90,roundWords.length*12));
+    renderMatchGame();
+    matchTimerInterval=setInterval(()=>{
+        if(matchGameToken!==activeGameSession){clearInterval(matchTimerInterval);return;}
+        matchTimeLeft--;
+        const el=document.getElementById('matchTimer');
+        if(el){el.textContent=matchTimeLeft+'초';el.parentElement.className=matchTimeLeft<=10?'text-rose-500 font-extrabold':'text-slate-500';}
+        if(matchTimeLeft<=0){clearInterval(matchTimerInterval);handleMatchRoundTimeUp();}
+    },1000);
+}
+function renderMatchGame(){
+    if(matchGameToken!==activeGameSession)return;
+    const canvas=document.getElementById('gameCenterCanvas');if(!canvas)return;
+    const totalWords=matchAllWords.length, doneWords=matchCompletedIds.size;
+    const timeColor=matchTimeLeft<=10?'text-rose-500 font-extrabold':'text-slate-500';
+    const cardsHtml=matchCards.map(c=>{
+        const base="aspect-square rounded-xl flex items-center justify-center text-center p-2 text-xs sm:text-sm font-bold transition select-none break-words";
+        if(c.matched)return `<div class="${base} bg-emerald-100 border-2 border-emerald-400 text-emerald-700">${escapeHtml(c.text)}</div>`;
+        if(matchFlipped.includes(c.uid))return `<div class="${base} bg-indigo-50 border-2 border-indigo-400 text-indigo-900">${escapeHtml(c.text)}</div>`;
+        return `<button onclick="flipMatchCard('${c.uid}')" class="${base} bg-slate-800 hover:bg-slate-700 border-2 border-slate-700 text-transparent cursor-pointer"><i class="fa-solid fa-question text-slate-500"></i></button>`;
+    }).join('');
+    canvas.innerHTML=`
+    <div class="w-full max-w-2xl">
+        <div class="flex items-center justify-between mb-4 text-xs sm:text-sm font-bold flex-wrap gap-y-1">
+            <span class="${timeColor}"><i class="fa-regular fa-clock mr-1"></i><span id="matchTimer">${matchTimeLeft}초</span></span>
+            <span class="text-slate-500">라운드 ${matchRound}</span>
+            <span class="text-slate-500">전체 진행: ${doneWords} / ${totalWords}</span>
+        </div>
+        <div class="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-3">${cardsHtml}</div>
+        <div class="text-center mt-5"><button onclick="startGame('match')" class="bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold px-4 py-2 rounded-xl transition"><i class="fa-solid fa-rotate-left"></i> 처음부터 다시</button></div>
+    </div>`;
+}
+function flipMatchCard(uid){
+    if(matchLocked)return;
+    const card=matchCards.find(c=>c.uid===uid);
+    if(!card||card.matched||matchFlipped.includes(uid))return;
+    matchFlipped.push(uid);
+    renderMatchGame();
+    if(matchFlipped.length===2){
+        matchAttempts++;matchLocked=true;
+        const [a,b]=matchFlipped.map(id=>matchCards.find(c=>c.uid===id));
+        const roundAtFlip=matchRound;
+        if(a.wordId===b.wordId&&a.type!==b.type){
+            a.matched=true;b.matched=true;matchRoundMatchedCount++;matchCompletedIds.add(a.wordId);
+            markReviewed(a.wordId);
+            const wordCard=a.type==='word'?a:b;
+            doSpeak(wordCard.text);
+            matchFlipped=[];matchLocked=false;
+            renderMatchGame();
+            playCorrectSound();
+            burstConfetti(document.getElementById('gameCenterCanvas'));
+            if(matchRoundMatchedCount===matchRoundPairTotal){
+                clearInterval(matchTimerInterval);
+                if(matchCompletedIds.size===matchAllWords.length)setTimeout(()=>showMatchComplete(),400);
+                else setTimeout(()=>showMatchRoundCleared(),400);
+            }
+        } else {
+            playWrongSound();
+            shakeElement(document.getElementById('gameCenterCanvas'));
+            setTimeout(()=>{
+                if(matchGameToken!==activeGameSession||matchRound!==roundAtFlip)return;
+                matchFlipped=[];matchLocked=false;renderMatchGame();
+            },800);
+        }
+    }
+}
+function showMatchRoundCleared(){
+    if(matchGameToken!==activeGameSession)return;
+    const canvas=document.getElementById('gameCenterCanvas');
+    canvas.innerHTML=`<div class="text-center relative"><i class="fa-solid fa-star text-4xl text-amber-400 mb-3"></i><p class="text-lg font-black text-slate-800">라운드 ${matchRound} 클리어! 🎉</p></div>`;
+    playFanfareSound();burstConfetti(canvas);
+    setTimeout(()=>{if(matchGameToken!==activeGameSession)return;matchRound++;startMatchRound();},1200);
+}
+function handleMatchRoundTimeUp(){
+    if(matchGameToken!==activeGameSession)return;
+    matchLocked=true;
+    matchCarryOverIds=[...new Set(matchCurrentRoundWords.filter(w=>!matchCompletedIds.has(w.id)).map(w=>w.id))];
+    const canvas=document.getElementById('gameCenterCanvas');
+    canvas.innerHTML=`<div class="text-center"><i class="fa-solid fa-hourglass-end text-4xl text-amber-500 mb-3"></i><p class="text-lg font-black text-slate-800">시간 종료!</p><p class="text-slate-500 mt-2 text-sm">못다 맞춘 ${matchCarryOverIds.length}개 단어는 다음 라운드에 다시 나와요.</p></div>`;
+    playWrongSound();shakeElement(canvas);
+    setTimeout(()=>{if(matchGameToken!==activeGameSession)return;matchRound++;startMatchRound();},1800);
+}
+function showMatchComplete(){
+    if(matchGameToken!==activeGameSession)return;
+    const canvas=document.getElementById('gameCenterCanvas');
+    canvas.innerHTML=`<div class="text-center relative"><i class="fa-solid fa-trophy text-5xl text-amber-400 mb-4"></i><p class="text-2xl font-black text-slate-800">전체 단어 짝맞추기 완료! 🎉</p><p class="text-slate-500 mt-2 text-sm">총 ${matchRound}라운드 · ${matchAllWords.length}개 단어 · 시도 ${matchAttempts}회</p><button onclick="startGame('match')" class="mt-5 bg-indigo-600 text-lemon-ink px-6 py-2.5 rounded-xl font-bold text-sm">다시 하기</button></div>`;
+    playFanfareSound();burstConfetti(canvas);setTimeout(()=>burstConfetti(canvas),300);
+}
+
+// ── 스피드 매치 게임 (제한시간 · 이월 라운드) ──
+function startSpeedGame(session){
+    speedGameToken=session;
+    if(gameWordPool.length<4){
+        document.getElementById('gameCenterCanvas').innerHTML=`<div class="text-center"><i class="fa-solid fa-circle-exclamation text-4xl text-amber-500 mb-3"></i><p class="text-base font-bold text-slate-800">스피드 매치를 하려면 단어가 4개 이상 필요합니다.</p></div>`;
+        return;
+    }
+    speedAllWords=[...gameWordPool];
+    speedCompletedIds=new Set();speedCarryOverIds=[];speedIntroducedIds=new Set();
+    speedRound=1;speedScore=0;speedCombo=0;speedBestCombo=0;
+    startSpeedRound();
+}
+function assembleSpeedRoundWords(){
+    const remaining=speedAllWords.filter(w=>!speedCompletedIds.has(w.id));
+    if(remaining.length===0)return[];
+    const carry=remaining.filter(w=>speedCarryOverIds.includes(w.id));
+    const fresh=remaining.filter(w=>!speedIntroducedIds.has(w.id));
+    shuffleArray(fresh);
+    const roundWords=[...carry];
+    for(const w of fresh){ if(roundWords.length>=8)break; roundWords.push(w); }
+    speedCarryOverIds=[];
+    roundWords.forEach(w=>speedIntroducedIds.add(w.id));
+    shuffleArray(roundWords);
+    return roundWords;
+}
+function startSpeedRound(){
+    if(speedGameToken!==activeGameSession)return;
+    clearInterval(speedTimerInterval);
+    const roundWords=assembleSpeedRoundWords();
+    if(roundWords.length===0){endSpeedGame();return;}
+    speedRoundWords=roundWords;speedRoundIndex=0;speedRoundAnsweredIds=[];
+    speedRunning=true;
+    speedTimeLeft=Math.max(20,Math.min(60,roundWords.length*6));
+    spawnSpeedQuestion();
+    speedTimerInterval=setInterval(()=>{
+        if(speedGameToken!==activeGameSession){clearInterval(speedTimerInterval);return;}
+        speedTimeLeft--;
+        const el=document.getElementById('speedTimeLeft');
+        if(el){el.textContent=speedTimeLeft+'초';el.className=speedTimeLeft<=10?'text-rose-500 font-extrabold':'text-slate-500';}
+        if(speedTimeLeft<=0){clearInterval(speedTimerInterval);handleSpeedRoundTimeUp();}
+    },1000);
+}
+function spawnSpeedQuestion(){
+    if(!speedRunning||speedGameToken!==activeGameSession)return;
+    if(speedRoundIndex>=speedRoundWords.length){
+        clearInterval(speedTimerInterval);
+        finishSpeedRound();
+        return;
+    }
+    const target=speedRoundWords[speedRoundIndex];
+    const pool=gameWordPool.filter(w=>w.id!==target.id).map(w=>w.word);
+    const distractors=[...new Set([...pool,...FALLBACK_WORDS])]
+        .filter(w=>w&&w.toLowerCase()!==target.word.toLowerCase())
+        .sort(()=>Math.random()-0.5).slice(0,3);
+    const choices=[{word:target.word,correct:true},...distractors.map(w=>({word:w,correct:false}))].sort(()=>Math.random()-0.5);
+    speedCurrentTarget=target;
+    renderSpeedGame(choices);
+}
+function renderSpeedGame(choices){
+    if(speedGameToken!==activeGameSession)return;
+    const canvas=document.getElementById('gameCenterCanvas');if(!canvas)return;
+    const colors=['bg-amber-500','bg-rose-500','bg-emerald-500','bg-violet-500'];
+    const totalWords=speedAllWords.length,doneWords=speedCompletedIds.size;
+    canvas.innerHTML=`
+    <div class="w-full max-w-md">
+        <div class="flex items-center justify-between mb-1 text-xs font-bold flex-wrap gap-y-1">
+            <span class="${speedTimeLeft<=10?'text-rose-500 font-extrabold':'text-slate-500'}"><i class="fa-solid fa-bolt text-amber-500"></i> <span id="speedTimeLeft">${speedTimeLeft}초</span></span>
+            <span class="text-slate-500">라운드 ${speedRound}</span>
+            <span class="text-slate-500">전체 진행: ${doneWords} / ${totalWords}</span>
+        </div>
+        <div class="text-center mb-2 h-4"><span class="text-xs font-black ${speedCombo>=2?'text-amber-500':'text-transparent'}">🔥 콤보 x${speedCombo}</span></div>
+        <div class="text-lg font-black text-slate-800 bg-slate-100 rounded-2xl px-4 py-4 mb-4 text-center">${escapeHtml(speedCurrentTarget.meanings.join(' / '))}</div>
+        <div id="speedChoiceGrid" class="grid grid-cols-2 gap-3 relative">
+            ${choices.map((c,i)=>`<button onclick="answerSpeedQuestion(${c.correct},this)" class="${colors[i%4]} hover:brightness-110 active:scale-95 text-white font-black text-sm sm:text-base py-5 rounded-2xl shadow-lg transition">${escapeHtml(c.word)}</button>`).join('')}
+        </div>
+    </div>`;
+}
+function answerSpeedQuestion(isCorrect,el){
+    if(!speedRunning||speedGameToken!==activeGameSession)return;
+    document.querySelectorAll('#speedChoiceGrid button').forEach(b=>b.style.pointerEvents='none');
+    speedRoundAnsweredIds.push(speedCurrentTarget.id);
+    if(isCorrect){
+        speedCombo++;speedBestCombo=Math.max(speedBestCombo,speedCombo);
+        const gained=10+Math.min(speedCombo,10)*2;
+        speedScore+=gained;
+        speedCompletedIds.add(speedCurrentTarget.id);
+        markReviewed(speedCurrentTarget.id);
+        doSpeak(speedCurrentTarget.word);
+        playCorrectSound();
+        el.classList.add('ring-4','ring-white');
+        popFloatingText(el,'+'+gained,'#fbbf24');
+        burstConfetti(document.getElementById('speedChoiceGrid'));
+        speedRoundIndex++;
+        setTimeout(()=>{if(speedGameToken!==activeGameSession)return;spawnSpeedQuestion();},350);
+    } else {
+        speedCombo=0;
+        if(!speedCarryOverIds.includes(speedCurrentTarget.id))speedCarryOverIds.push(speedCurrentTarget.id);
+        playWrongSound();
+        shakeElement(document.getElementById('gameCenterCanvas'));
+        el.classList.add('!bg-slate-700');
+        speedRoundIndex++;
+        setTimeout(()=>{if(speedGameToken!==activeGameSession)return;spawnSpeedQuestion();},450);
+    }
+}
+function finishSpeedRound(){
+    if(speedGameToken!==activeGameSession)return;
+    const canvas=document.getElementById('gameCenterCanvas');
+    canvas.innerHTML=`<div class="text-center relative"><i class="fa-solid fa-star text-4xl text-amber-400 mb-3"></i><p class="text-lg font-black text-slate-800">라운드 ${speedRound} 클리어! 🎉</p><p class="text-slate-500 mt-1 text-xs">점수 ${speedScore}점</p></div>`;
+    playFanfareSound();burstConfetti(canvas);
+    setTimeout(()=>{if(speedGameToken!==activeGameSession)return;speedRound++;startSpeedRound();},1200);
+}
+function handleSpeedRoundTimeUp(){
+    if(speedGameToken!==activeGameSession)return;
+    speedRunning=false;
+    speedRoundWords.filter(w=>!speedRoundAnsweredIds.includes(w.id)).forEach(w=>{
+        if(!speedCarryOverIds.includes(w.id))speedCarryOverIds.push(w.id);
+    });
+    const canvas=document.getElementById('gameCenterCanvas');
+    canvas.innerHTML=`<div class="text-center"><i class="fa-solid fa-hourglass-end text-4xl text-amber-500 mb-3"></i><p class="text-lg font-black text-slate-800">시간 종료!</p><p class="text-slate-500 mt-2 text-sm">못다 푼 단어는 다음 라운드에 다시 나와요.</p></div>`;
+    playWrongSound();shakeElement(canvas);
+    setTimeout(()=>{if(speedGameToken!==activeGameSession)return;speedRound++;startSpeedRound();},1800);
+}
+function endSpeedGame(){
+    if(speedGameToken!==activeGameSession)return;
+    speedRunning=false;
+    const rank=getSpeedRank(speedScore);
+    const canvas=document.getElementById('gameCenterCanvas');
+    canvas.innerHTML=`<div class="text-center relative"><div class="text-5xl mb-3">${rank.emoji}</div><p class="text-2xl font-black text-slate-800">${rank.label}</p><p class="text-slate-500 mt-2 text-sm">전체 ${speedAllWords.length}개 단어 완료 · 총 ${speedRound}라운드 · 점수 ${speedScore}점 · 최고 콤보 ${speedBestCombo}</p><button onclick="startGame('speed')" class="mt-5 bg-amber-500 text-white px-6 py-2.5 rounded-xl font-bold text-sm">다시 하기</button></div>`;
+    playFanfareSound();burstConfetti(canvas);setTimeout(()=>burstConfetti(canvas),300);
+}
+function getSpeedRank(score){
+    if(score>=300)return{emoji:'💎',label:'다이아몬드!'};
+    if(score>=200)return{emoji:'🥇',label:'골드!'};
+    if(score>=120)return{emoji:'🥈',label:'실버!'};
+    if(score>=50)return{emoji:'🥉',label:'브론즈'};
+    return{emoji:'🌱',label:'초보'};
+}
+
+// ── 두더지 잡기 게임 ──
+function startMoleGame(session){
+    moleGameToken=session;
+    if(gameWordPool.length<4){
+        document.getElementById('gameCenterCanvas').innerHTML=`<div class="text-center"><i class="fa-solid fa-circle-exclamation text-4xl text-amber-500 mb-3"></i><p class="text-base font-bold text-slate-800">두더지 잡기를 하려면 단어가 4개 이상 필요합니다.</p></div>`;
+        return;
+    }
+    moleRunning=true;moleScore=0;moleCombo=0;moleBestCombo=0;moleTimeLeft=45;moleShowDuration=1200;moleActiveHole=-1;
+    pickNewMoleTarget();
+    spawnMolePop();
+    clearInterval(moleGameTimer);
+    moleGameTimer=setInterval(()=>{
+        if(moleGameToken!==activeGameSession){clearInterval(moleGameTimer);return;}
+        moleTimeLeft--;
+        const el=document.getElementById('moleTimeLeft');
+        if(el){el.textContent=moleTimeLeft+'초';el.className=moleTimeLeft<=10?'text-rose-500':'';}
+        if(moleTimeLeft<=0){clearInterval(moleGameTimer);endMoleGame();}
+    },1000);
+}
+function pickNewMoleTarget(){
+    const pool=[...gameWordPool];shuffleArray(pool);
+    moleTarget=pool[0];
+}
+function spawnMolePop(){
+    if(!moleRunning||moleGameToken!==activeGameSession)return;
+    clearTimeout(molePopTimer);
+    let hole;
+    do{hole=Math.floor(Math.random()*MOLE_HOLE_COUNT);}while(hole===moleActiveHole&&MOLE_HOLE_COUNT>1);
+    moleActiveHole=hole;
+    const showCorrect=Math.random()<0.4;
+    if(showCorrect){
+        moleActiveWord=moleTarget.word;moleActiveCorrect=true;
+    } else {
+        const pool=gameWordPool.filter(w=>w.id!==moleTarget.id).map(w=>w.word);
+        const decoyPool=[...new Set([...pool,...FALLBACK_WORDS])].filter(w=>w.toLowerCase()!==moleTarget.word.toLowerCase());
+        moleActiveWord=decoyPool[Math.floor(Math.random()*decoyPool.length)]||moleTarget.word;
+        moleActiveCorrect=false;
+    }
+    renderMoleGame();
+    molePopTimer=setTimeout(()=>{
+        if(moleGameToken!==activeGameSession)return;
+        moleActiveHole=-1;
+        renderMoleGame();
+        setTimeout(()=>{if(moleGameToken!==activeGameSession||!moleRunning)return;spawnMolePop();},250);
+    },moleShowDuration);
+}
+function renderMoleGame(){
+    if(moleGameToken!==activeGameSession)return;
+    const canvas=document.getElementById('gameCenterCanvas');if(!canvas)return;
+    const holesHtml=Array.from({length:MOLE_HOLE_COUNT}).map((_,i)=>{
+        if(i===moleActiveHole){
+            return `<button data-hole="${i}" onclick="handleMoleTap(${i})" class="aspect-square rounded-full bg-gradient-to-b from-amber-700 to-amber-900 border-4 border-amber-950 flex items-center justify-center relative overflow-hidden">
+                <span class="bg-white text-slate-800 font-black text-[10px] sm:text-sm px-2 py-1.5 rounded-xl shadow-lg animate-mole-pop">${escapeHtml(moleActiveWord)}</span>
+            </button>`;
+        }
+        return `<div class="aspect-square rounded-full bg-slate-800/80 border-4 border-slate-900"></div>`;
+    }).join('');
+    canvas.innerHTML=`
+    <div class="w-full max-w-md">
+        <div class="flex items-center justify-between mb-2 text-xs font-bold text-slate-500">
+            <span><i class="fa-solid fa-hourglass-half text-amber-500"></i> <span id="moleTimeLeft">${moleTimeLeft}초</span></span>
+            <span>점수: ${moleScore}</span>
+        </div>
+        <div class="text-center mb-2 h-4"><span class="text-xs font-black ${moleCombo>=2?'text-amber-500':'text-transparent'}">🔥 콤보 x${moleCombo}</span></div>
+        <div class="text-sm sm:text-base font-black text-slate-800 bg-slate-100 rounded-2xl px-4 py-3 mb-4 text-center">"${escapeHtml(moleTarget.meanings.join(' / '))}" 에 해당하는 단어를 잡으세요!</div>
+        <div class="grid grid-cols-3 gap-3 relative">${holesHtml}</div>
+    </div>`;
+}
+function handleMoleTap(holeIdx){
+    if(!moleRunning||moleGameToken!==activeGameSession)return;
+    if(holeIdx!==moleActiveHole)return;
+    clearTimeout(molePopTimer);
+    const wasCorrect=moleActiveCorrect;
+    const el=document.querySelector(`[data-hole="${holeIdx}"]`);
+    moleActiveHole=-1;
+    if(wasCorrect){
+        moleCombo++;moleBestCombo=Math.max(moleBestCombo,moleCombo);
+        const gained=10+moleCombo*2;
+        moleScore+=gained;
+        markReviewed(moleTarget.id);
+        doSpeak(moleTarget.word);
+        playCorrectSound();
+        if(el){popFloatingText(el,'+'+gained,'#fbbf24');burstConfetti(el.closest('.relative')||el.parentElement);}
+        moleShowDuration=Math.max(500,moleShowDuration-30);
+        pickNewMoleTarget();
+        renderMoleGame();
+        setTimeout(()=>{if(moleGameToken!==activeGameSession||!moleRunning)return;spawnMolePop();},300);
+    } else {
+        moleCombo=0;
+        moleScore=Math.max(0,moleScore-5);
+        playWrongSound();
+        shakeElement(document.getElementById('gameCenterCanvas'));
+        renderMoleGame();
+        setTimeout(()=>{if(moleGameToken!==activeGameSession||!moleRunning)return;spawnMolePop();},300);
+    }
+}
+function endMoleGame(){
+    moleRunning=false;
+    if(moleGameToken!==activeGameSession)return;
+    const rank=getSpeedRank(moleScore);
+    const canvas=document.getElementById('gameCenterCanvas');
+    canvas.innerHTML=`<div class="text-center relative"><div class="text-5xl mb-3">${rank.emoji}</div><p class="text-2xl font-black text-slate-800">${rank.label}</p><p class="text-slate-500 mt-2 text-sm">점수 ${moleScore}점 · 최고 콤보 ${moleBestCombo}</p><button onclick="startGame('mole')" class="mt-5 bg-amber-600 text-white px-6 py-2.5 rounded-xl font-bold text-sm">다시 하기</button></div>`;
+    playFanfareSound();burstConfetti(canvas);
+}
+
+// ── 기억 소환 챌린지 (선택지 없이 직접 입력하는 자유 회상 게임) ──
+function startRecallGame(session){
+    recallGameToken=session;
+    if(gameWordPool.length<4){
+        document.getElementById('gameCenterCanvas').innerHTML=`<div class="text-center"><i class="fa-solid fa-circle-exclamation text-4xl text-amber-500 mb-3"></i><p class="text-base font-bold text-slate-800">기억 소환 챌린지를 하려면 단어가 4개 이상 필요합니다.</p></div>`;
+        return;
+    }
+    recallAllWords=[...gameWordPool];
+    recallCompletedIds=new Set();recallCarryOverIds=[];recallIntroducedIds=new Set();
+    recallRound=1;recallScore=0;recallCombo=0;recallBestCombo=0;
+    startRecallRound();
+}
+function assembleRecallRoundWords(){
+    const remaining=recallAllWords.filter(w=>!recallCompletedIds.has(w.id));
+    if(remaining.length===0)return[];
+    const carry=remaining.filter(w=>recallCarryOverIds.includes(w.id));
+    const fresh=remaining.filter(w=>!recallIntroducedIds.has(w.id));
+    shuffleArray(fresh);
+    const roundWords=[...carry];
+    for(const w of fresh){ if(roundWords.length>=8)break; roundWords.push(w); }
+    recallCarryOverIds=[];
+    roundWords.forEach(w=>recallIntroducedIds.add(w.id));
+    shuffleArray(roundWords);
+    return roundWords;
+}
+function startRecallRound(){
+    if(recallGameToken!==activeGameSession)return;
+    clearInterval(recallTimerInterval);
+    const roundWords=assembleRecallRoundWords();
+    if(roundWords.length===0){endRecallGame();return;}
+    recallRoundWords=roundWords;recallRoundIndex=0;recallRoundAnsweredIds=[];
+    recallRunning=true;
+    recallTimeLeft=Math.max(30,Math.min(90,roundWords.length*9));
+    spawnRecallQuestion();
+    startRecallTimerTick();
+}
+function startRecallTimerTick(){
+    clearInterval(recallTimerInterval);
+    recallTimerInterval=setInterval(()=>{
+        if(recallGameToken!==activeGameSession){clearInterval(recallTimerInterval);return;}
+        recallTimeLeft--;
+        const el=document.getElementById('recallTimeLeft');
+        if(el){el.textContent=recallTimeLeft+'초';el.className=recallTimeLeft<=10?'text-rose-500 font-extrabold':'text-slate-500';}
+        if(recallTimeLeft<=0){clearInterval(recallTimerInterval);handleRecallRoundTimeUp();}
+    },1000);
+}
+const RECALL_KEY_ROWS=[['Q','W','E','R','T','Y','U','I','O','P'],['A','S','D','F','G','H','J','K','L'],['Z','X','C','V','B','N','M']];
+function spawnRecallQuestion(){
+    if(!recallRunning||recallGameToken!==activeGameSession)return;
+    if(recallRoundIndex>=recallRoundWords.length){
+        clearInterval(recallTimerInterval);
+        finishRecallRound();
+        return;
+    }
+    recallCurrentTarget=recallRoundWords[recallRoundIndex];
+    recallHintsUsed=0;recallRevealedCount=0;recallTyped='';
+    renderRecallGame();
+}
+function renderRecallGame(){
+    if(recallGameToken!==activeGameSession)return;
+    const canvas=document.getElementById('gameCenterCanvas');if(!canvas)return;
+    const totalWords=recallAllWords.length,doneWords=recallCompletedIds.size;
+    const word=recallCurrentTarget.word;
+    let letterSeen=0;
+    const blanks=word.split('').map(ch=>{
+        if(!/[a-zA-Z]/.test(ch))return ch;
+        letterSeen++;
+        return letterSeen<=recallRevealedCount?ch.toUpperCase():'_';
+    }).join(' ');
+    const keyRowsHtml=RECALL_KEY_ROWS.map(row=>`<div class="flex justify-center gap-1">${row.map(l=>`<button onclick="recallKeyPress('${l}')" class="bg-slate-100 hover:bg-indigo-100 active:scale-95 text-slate-800 font-bold text-xs sm:text-sm w-7 sm:w-9 py-2.5 rounded-lg transition">${l}</button>`).join('')}</div>`).join('');
+    const controlsHtml=recallInputMode==='type'
+        ?`<div class="flex gap-2 max-w-sm mx-auto mb-2">
+            <input type="text" id="recallInp" placeholder="정답 입력" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" onkeydown="if(event.key==='Enter')checkRecallAnswer()" class="flex-1 bg-white border border-slate-300 rounded-2xl px-4 py-3 text-center text-lg font-bold text-slate-900 focus:outline-none focus:border-indigo-600">
+            <button onclick="checkRecallAnswer()" class="bg-indigo-600 hover:bg-indigo-700 text-lemon-ink font-bold px-5 py-3 rounded-2xl text-sm transition">확인</button>
+        </div>
+        <div class="text-center"><button onclick="useRecallHint()" class="text-xs font-bold text-amber-600 hover:text-amber-700 transition"><i class="fa-solid fa-lightbulb"></i> 힌트 보기 (점수 감소)</button></div>`
+        :`<div id="recallTypedDisplay" class="bg-white border-2 border-slate-300 rounded-2xl px-4 py-3 text-center text-lg font-bold text-slate-900 min-h-[52px] tracking-widest mb-2 max-w-sm mx-auto">${recallTyped?escapeHtml(recallTyped.toUpperCase()):'<span class="text-slate-300">알파벳을 눌러 입력하세요</span>'}</div>
+        <div class="space-y-1.5 mb-3">${keyRowsHtml}</div>
+        <div class="flex gap-2 max-w-sm mx-auto mb-2">
+            <button onclick="recallBackspace()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-sm transition"><i class="fa-solid fa-delete-left"></i> 지우기</button>
+            <button onclick="checkRecallAnswer()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-lemon-ink font-bold py-2.5 rounded-xl text-sm transition">확인</button>
+        </div>
+        <div class="text-center"><button onclick="useRecallHint()" class="text-xs font-bold text-amber-600 hover:text-amber-700 transition"><i class="fa-solid fa-lightbulb"></i> 힌트 보기 (점수 감소)</button></div>`;
+    canvas.innerHTML=`
+    <div class="w-full max-w-md">
+        <div class="flex items-center justify-between mb-1 text-xs font-bold flex-wrap gap-y-1">
+            <span class="${recallTimeLeft<=10?'text-rose-500 font-extrabold':'text-slate-500'}"><i class="fa-solid fa-brain text-indigo-500"></i> <span id="recallTimeLeft">${recallTimeLeft}초</span></span>
+            <span class="text-slate-500">라운드 ${recallRound}</span>
+            <span class="text-slate-500">전체 진행: ${doneWords} / ${totalWords}</span>
+        </div>
+        <div class="text-center mb-1"><button onclick="toggleRecallInputMode()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 px-2.5 py-1 rounded-lg text-[10px] font-bold transition"><i class="fa-solid fa-${recallInputMode==='type'?'keyboard':'hand-pointer'}"></i> ${recallInputMode==='type'?'직접입력':'가상키보드'} (탭하여 전환)</button></div>
+        <div class="text-center mb-2 h-4"><span class="text-xs font-black ${recallCombo>=2?'text-amber-500':'text-transparent'}">🔥 콤보 x${recallCombo}</span></div>
+        <div class="text-lg font-black text-slate-800 bg-slate-100 rounded-2xl px-4 py-4 mb-3 text-center">${escapeHtml(recallCurrentTarget.meanings.join(' / '))}</div>
+        <div class="text-center font-mono text-xl sm:text-2xl font-black tracking-widest text-indigo-700 mb-3 break-all">${blanks}</div>
+        <div id="recallControls">${controlsHtml}</div>
+        <div id="recallFb" class="mt-3 text-center text-sm font-extrabold min-h-[24px]"></div>
+    </div>`;
+    if(recallInputMode==='type')setTimeout(()=>document.getElementById('recallInp')?.focus(),50);
+}
+function toggleRecallInputMode(){
+    if(!recallRunning||recallGameToken!==activeGameSession)return;
+    recallInputMode=recallInputMode==='keyboard'?'type':'keyboard';
+    recallTyped='';
+    renderRecallGame();
+}
+function updateRecallTypedDisplay(){
+    const el=document.getElementById('recallTypedDisplay');
+    if(el)el.innerHTML=recallTyped?escapeHtml(recallTyped.toUpperCase()):'<span class="text-slate-300">알파벳을 눌러 입력하세요</span>';
+}
+function recallKeyPress(letter){
+    if(!recallRunning||recallGameToken!==activeGameSession)return;
+    const target=recallCurrentTarget.word;
+    // 띄어쓰기·하이픈 등 문자가 아닌 구분자는 자동으로 채워준다
+    while(recallTyped.length<target.length&&!/[a-zA-Z]/.test(target[recallTyped.length])){
+        recallTyped+=target[recallTyped.length];
+    }
+    recallTyped+=letter.toLowerCase();
+    updateRecallTypedDisplay();
+}
+function recallBackspace(){
+    if(!recallRunning||recallGameToken!==activeGameSession)return;
+    recallTyped=recallTyped.slice(0,-1);
+    while(recallTyped.length>0&&!/[a-zA-Z]/.test(recallTyped[recallTyped.length-1])){
+        recallTyped=recallTyped.slice(0,-1);
+    }
+    updateRecallTypedDisplay();
+}
+function useRecallHint(){
+    if(!recallRunning||recallGameToken!==activeGameSession)return;
+    const item=recallCurrentTarget;if(!item)return;
+    const letterCount=(item.word.match(/[a-zA-Z]/g)||[]).length;
+    if(recallRevealedCount>=letterCount)return;
+    recallRevealedCount++;recallHintsUsed++;
+    renderRecallGame();
+}
+function checkRecallAnswer(){
+    if(!recallRunning||recallGameToken!==activeGameSession)return;
+    const item=recallCurrentTarget;if(!item)return;
+    const raw=recallInputMode==='type'?(document.getElementById('recallInp')?.value||''):recallTyped;
+    const u=raw.trim().toLowerCase();
+    if(!u)return;
+    const controls=document.getElementById('recallControls');
+    if(controls)controls.classList.add('opacity-50','pointer-events-none');
+    clearInterval(recallTimerInterval);
+    recallRoundAnsweredIds.push(item.id);
+    const fb=document.getElementById('recallFb');
+    const correct=u===item.word.toLowerCase();
+    if(correct){
+        recallCombo++;recallBestCombo=Math.max(recallBestCombo,recallCombo);
+        const gained=Math.max(4,(10+Math.min(recallCombo,10)*2)-recallHintsUsed*8);
+        recallScore+=gained;
+        recallCompletedIds.add(item.id);
+        markReviewed(item.id);
+        doSpeak(item.word);
+        playCorrectSound();
+        if(fb)fb.innerHTML=`<span class="text-emerald-600"><i class="fa-solid fa-circle-check"></i> 정답! +${gained}</span>`;
+        burstConfetti(document.getElementById('gameCenterCanvas'));
+    } else {
+        recallCombo=0;
+        if(!recallCarryOverIds.includes(item.id))recallCarryOverIds.push(item.id);
+        playWrongSound();
+        shakeElement(document.getElementById('gameCenterCanvas'));
+        if(fb)fb.innerHTML=`<span class="text-rose-600">오답 — 정답: <strong class="underline font-mono">${item.word}</strong></span>`;
+    }
+    recallRoundIndex++;
+    setTimeout(()=>{
+        if(recallGameToken!==activeGameSession)return;
+        if(recallRoundIndex<recallRoundWords.length){
+            recallRunning=true;
+            spawnRecallQuestion();
+            startRecallTimerTick();
+        } else {
+            finishRecallRound();
+        }
+    },correct?700:1200);
+}
+function finishRecallRound(){
+    if(recallGameToken!==activeGameSession)return;
+    const canvas=document.getElementById('gameCenterCanvas');
+    canvas.innerHTML=`<div class="text-center relative"><i class="fa-solid fa-star text-4xl text-amber-400 mb-3"></i><p class="text-lg font-black text-slate-800">라운드 ${recallRound} 클리어! 🎉</p><p class="text-slate-500 mt-1 text-xs">점수 ${recallScore}점</p></div>`;
+    playFanfareSound();burstConfetti(canvas);
+    setTimeout(()=>{if(recallGameToken!==activeGameSession)return;recallRound++;startRecallRound();},1200);
+}
+function handleRecallRoundTimeUp(){
+    if(recallGameToken!==activeGameSession)return;
+    recallRunning=false;
+    recallRoundWords.filter(w=>!recallRoundAnsweredIds.includes(w.id)).forEach(w=>{
+        if(!recallCarryOverIds.includes(w.id))recallCarryOverIds.push(w.id);
+    });
+    const canvas=document.getElementById('gameCenterCanvas');
+    canvas.innerHTML=`<div class="text-center"><i class="fa-solid fa-hourglass-end text-4xl text-amber-500 mb-3"></i><p class="text-lg font-black text-slate-800">시간 종료!</p><p class="text-slate-500 mt-2 text-sm">못다 푼 단어는 다음 라운드에 다시 나와요.</p></div>`;
+    playWrongSound();shakeElement(canvas);
+    setTimeout(()=>{if(recallGameToken!==activeGameSession)return;recallRound++;startRecallRound();},1800);
+}
+function endRecallGame(){
+    if(recallGameToken!==activeGameSession)return;
+    recallRunning=false;
+    const rank=getSpeedRank(recallScore);
+    const canvas=document.getElementById('gameCenterCanvas');
+    canvas.innerHTML=`<div class="text-center relative"><div class="text-5xl mb-3">${rank.emoji}</div><p class="text-2xl font-black text-slate-800">${rank.label}</p><p class="text-slate-500 mt-2 text-sm">전체 ${recallAllWords.length}개 단어 완료 · 총 ${recallRound}라운드 · 점수 ${recallScore}점 · 최고 콤보 ${recallBestCombo}</p><button onclick="startGame('recall')" class="mt-5 bg-indigo-600 text-lemon-ink px-6 py-2.5 rounded-xl font-bold text-sm">다시 하기</button></div>`;
+    playFanfareSound();burstConfetti(canvas);setTimeout(()=>burstConfetti(canvas),300);
+}
+
+function escapeRegExp(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
+function speakInputText(){const v=document.getElementById('searchInput')?.value.trim();if(v)doSpeak(v.split('/')[0]);}
+function doSpeak(t){if(!('speechSynthesis'in window)||!t)return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=0.95;window.speechSynthesis.speak(u);}
+
+let isPlayingAll=false;
+function playAllWords(){const list=getWordsForFolder();if(list.length===0){alert("읽어줄 단어가 없습니다.");return;}isPlayingAll=true;updatePlayUI(true);window.speechSynthesis.cancel();let idx=0;(function readNext(){if(!isPlayingAll||idx>=list.length){stopAllWords();return;}const u=new SpeechSynthesisUtterance(list[idx].word);u.lang='en-US';u.rate=0.9;u.onend=()=>setTimeout(()=>{idx++;readNext();},600);u.onerror=()=>stopAllWords();window.speechSynthesis.speak(u);})();}
+function stopAllWords(){isPlayingAll=false;window.speechSynthesis?.cancel();updatePlayUI(false);}
+function updatePlayUI(playing){const b=document.getElementById('playAllBtn');if(!b)return;if(playing){b.innerHTML=`<i class="fa-solid fa-stop text-xs"></i> 멈춤`;b.className="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold shadow animate-pulse whitespace-nowrap shrink-0";b.setAttribute('onclick','stopAllWords()');}else{b.innerHTML=`<i class="fa-solid fa-play text-xs"></i> 연속발음`;b.className="bg-teal-600 hover:bg-teal-700 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold shadow whitespace-nowrap shrink-0";b.setAttribute('onclick','playAllWords()');}}
+
+
+// ── AI로 단어 일괄 추가 ──
+const BULK_ADD_PROMPT_TEMPLATE=`다음 사진 속 영단어장 페이지의 내용을 인식해서, 아래 JSON 형식으로만 응답해줘. 다른 설명 없이 JSON 배열만 출력해줘.
+
+[
+  {
+    "word": "영단어",
+    "meanings": ["뜻1", "뜻2"],
+    "synonyms": ["뜻1의 유의어(없으면 빈 문자열)", "뜻2의 유의어"],
+    "examples": ["영어 예문1", "영어 예문2"],
+    "extraForms": "파생어 (예: n. word / adj. word), 없으면 빈 문자열"
+  }
+]
+
+규칙:
+- meanings, synonyms, examples는 항상 배열로 작성.
+- synonyms 배열의 길이는 meanings와 동일하게 맞추고, 유의어가 없으면 빈 문자열("")로 채워줘.
+- examples는 영어 문장만 담고, 한국어 번역은 절대 포함하지 마.
+- 사진에 있는 단어마다 위 객체 형태로 만들어서 하나의 배열에 모두 담아줘.`;
+function copyBulkAddPrompt(){
+    if(navigator.clipboard?.writeText){
+        navigator.clipboard.writeText(BULK_ADD_PROMPT_TEMPLATE)
+            .then(()=>alert("프롬프트가 복사되었습니다. AI 채팅에 사진과 함께 붙여넣어 보내세요."))
+            .catch(()=>window.prompt("복사에 실패했습니다. 아래 내용을 직접 선택해 복사하세요:",BULK_ADD_PROMPT_TEMPLATE));
+    } else {
+        window.prompt("아래 내용을 직접 선택해 복사하세요:",BULK_ADD_PROMPT_TEMPLATE);
+    }
+}
+function openBulkAddModal(){
+    const sel=document.getElementById('bulkAddFolderSelect');
+    sel.innerHTML=getOrderedFolderList().map(f=>{
+        return `<option value="${f.id}">${escapeHtml(getFolderPath(f.id))}</option>`;
+    }).join('');
+    if(activeFolderId)sel.value=activeFolderId;
+    document.getElementById('bulkAddTextarea').value='';
+    document.getElementById('bulkAddModal').classList.remove('hidden');
+}
+function closeBulkAddModal(){document.getElementById('bulkAddModal').classList.add('hidden');}
+function handleBulkAddFile(e){
+    const file=e.target.files[0];if(!file)return;
+    const reader=new FileReader();
+    reader.onload=(ev)=>{document.getElementById('bulkAddTextarea').value=ev.target.result;};
+    reader.readAsText(file);
+    e.target.value='';
+}
+function normalizeBulkWord(raw,folderId,idx){
+    if(!raw||typeof raw.word!=='string'||!raw.word.trim())return null;
+    let meanings=raw.meanings;
+    if(typeof meanings==='string')meanings=[meanings];
+    if(!Array.isArray(meanings)||meanings.length===0)meanings=['뜻 없음'];
+    meanings=meanings.map(m=>String(m));
+    let synonyms=raw.synonyms;
+    if(typeof synonyms==='string')synonyms=[synonyms];
+    if(!Array.isArray(synonyms))synonyms=[];
+    synonyms=synonyms.map(s=>String(s));
+    while(synonyms.length<meanings.length)synonyms.push('');
+    synonyms=synonyms.slice(0,meanings.length);
+    let examples=raw.examples;
+    if(typeof examples==='string')examples=examples.trim()?[examples.trim()]:[];
+    if(!Array.isArray(examples))examples=[];
+    examples=examples.map(ex=>String(ex));
+    const extraForms=typeof raw.extraForms==='string'?raw.extraForms:'';
+    return{id:Date.now()+idx,folderId,word:raw.word.trim(),meanings,synonyms,extraForms,examples,memorized:false,lastReviewed:0,wrongCount:0};
+}
+function confirmBulkAdd(){
+    const folderId=document.getElementById('bulkAddFolderSelect').value;
+    if(!folderId){alert("폴더를 선택하세요.");return;}
+    const text=document.getElementById('bulkAddTextarea').value.trim();
+    if(!text){alert("JSON 내용을 입력하거나 파일을 업로드하세요.");return;}
+    let data;
+    try{data=JSON.parse(text);}catch(e){alert("JSON 형식이 올바르지 않습니다.");return;}
+    const arr=Array.isArray(data)?data:(Array.isArray(data.words)?data.words:null);
+    if(!arr){alert('JSON은 배열이거나 {"words":[...]} 형태여야 합니다.');return;}
+    const newWords=arr.map((raw,idx)=>normalizeBulkWord(raw,folderId,idx)).filter(Boolean);
+    if(newWords.length===0){alert("추가할 단어가 없습니다. JSON 형식을 확인하세요.");return;}
+    words.push(...newWords);
+    saveData();renderFolders();renderWords();
+    closeBulkAddModal();
+    alert(`${newWords.length}개의 단어를 추가했습니다.`);
+}
+
+// ── 학습지 생성 ──
+function getWordsForFolderId(folderId){
+    const obj=folderTree.find(f=>f.id===folderId);if(!obj)return[];
+    const ids=[folderId,...getDescendantFolderIds(folderId)];
+    return words.filter(w=>ids.includes(w.folderId));
+}
+function escapeHtml(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function openWorksheetModal(){
+    document.getElementById('worksheetFolderList').innerHTML=getOrderedFolderList().map(f=>{
+        const lbl=getFolderPath(f.id);
+        const cnt=getWordsForFolderId(f.id).length;
+        return `<label class="w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium transition flex items-center gap-2 bg-slate-50 hover:bg-indigo-50 text-slate-700 cursor-pointer">
+            <input type="checkbox" class="worksheet-folder-check" value="${f.id}">
+            <i class="fa-solid fa-folder${f.parentId?'-open':''} text-indigo-400"></i><span class="flex-1 truncate">${escapeHtml(lbl)}</span><span class="text-xs text-slate-400 shrink-0">${cnt}개</span>
+        </label>`;
+    }).join('');
+    document.getElementById('worksheetRandomCheck').checked=false;
+    document.getElementById('worksheetAnswerCheck').checked=false;
+    document.getElementById('worksheetExcludeMemorizedCheck').checked=false;
+    document.getElementById('worksheetModal').classList.remove('hidden');
+}
+function closeWorksheetModal(){document.getElementById('worksheetModal').classList.add('hidden');}
+function closeWorksheetView(){
+    document.getElementById('worksheetViewOverlay').classList.add('hidden');
+    document.getElementById('worksheetViewBody').innerHTML='';
+}
+const IRREGULAR_WORD_FORMS={
+    be:['is','am','are','was','were','been','being'],go:['went','gone','going'],do:['did','done','doing','does'],
+    have:['has','had','having'],get:['got','gotten','getting'],make:['made','making'],take:['took','taken','taking'],
+    come:['came','coming'],see:['saw','seen','seeing'],know:['knew','known','knowing'],give:['gave','given','giving'],
+    find:['found','finding'],think:['thought','thinking'],tell:['told','telling'],become:['became','becoming'],
+    show:['showed','shown','showing'],leave:['left','leaving'],feel:['felt','feeling'],bring:['brought','bringing'],
+    begin:['began','begun','beginning'],keep:['kept','keeping'],hold:['held','holding'],write:['wrote','written','writing'],
+    stand:['stood','standing'],hear:['heard','hearing'],let:['letting'],mean:['meant','meaning'],set:['setting'],
+    meet:['met','meeting'],run:['ran','running'],pay:['paid','paying'],sit:['sat','sitting'],
+    speak:['spoke','spoken','speaking'],lie:['lay','lain','lying'],lead:['led','leading'],
+    grow:['grew','grown','growing'],lose:['lost','losing'],fall:['fell','fallen','falling'],send:['sent','sending'],
+    build:['built','building'],understand:['understood','understanding'],draw:['drew','drawn','drawing'],
+    break:['broke','broken','breaking'],spend:['spent','spending'],cut:['cutting'],rise:['rose','risen','rising'],
+    drive:['drove','driven','driving'],buy:['bought','buying'],wear:['wore','worn','wearing'],
+    choose:['chose','chosen','choosing'],catch:['caught','catching'],fight:['fought','fighting'],
+    teach:['taught','teaching'],eat:['ate','eaten','eating'],fly:['flew','flown','flying'],
+    forget:['forgot','forgotten','forgetting'],sell:['sold','selling'],win:['won','winning'],
+    throw:['threw','thrown','throwing'],shoot:['shot','shooting'],swim:['swam','swum','swimming'],
+    sing:['sang','sung','singing'],drink:['drank','drunk','drinking'],ring:['rang','rung','ringing'],
+    swing:['swung','swinging'],hang:['hung','hanging'],dig:['dug','digging'],stick:['stuck','sticking'],
+    strike:['struck','striking'],wake:['woke','woken','waking'],steal:['stole','stolen','stealing'],
+    bear:['bore','born','borne','bearing'],tear:['tore','torn','tearing'],swear:['swore','sworn','swearing'],
+    ride:['rode','ridden','riding'],hide:['hid','hidden','hiding'],bite:['bit','bitten','biting'],
+    slide:['slid','sliding'],shine:['shone','shining'],light:['lit','lighting'],sleep:['slept','sleeping'],
+    feed:['fed','feeding'],deal:['dealt','dealing'],kneel:['knelt','kneeling'],lend:['lent','lending'],
+    bend:['bent','bending'],spell:['spelt','spelling'],smell:['smelt','smelling'],learn:['learnt','learning'],
+    dream:['dreamt','dreaming'],burn:['burnt','burning'],freeze:['froze','frozen','freezing'],
+    weep:['wept','weeping'],sweep:['swept','sweeping'],seek:['sought','seeking'],shake:['shook','shaken','shaking'],
+    shrink:['shrank','shrunk','shrinking'],sink:['sank','sunk','sinking'],spin:['spun','spinning'],
+    withdraw:['withdrew','withdrawn','withdrawing'],arise:['arose','arisen','arising'],
+    awake:['awoke','awoken','awaking'],forgive:['forgave','forgiven','forgiving'],say:['said','saying'],
+    child:['children'],man:['men'],woman:['women'],foot:['feet'],tooth:['teeth'],mouse:['mice'],
+    person:['people'],goose:['geese'],good:['better','best'],bad:['worse','worst'],
+    far:['further','farther','furthest','farthest'],little:['less','least'],many:['more','most'],much:['more','most']
+};
+function blankOutWord(ex,word){
+    if(!word)return ex;
+    const lw=word.toLowerCase();
+    const variants=new Set([word]);
+    if(/e$/i.test(word))variants.add(word.slice(0,-1));
+    if(/[^aeiou]y$/i.test(word))variants.add(word.slice(0,-1)+'i');
+    const irregular=IRREGULAR_WORD_FORMS[lw];
+    if(irregular)irregular.forEach(f=>variants.add(f));
+    const re=new RegExp('\\b('+[...variants].map(escapeRegExp).join('|')+')\\w*','gi');
+    return ex.replace(re,()=>'_'.repeat(16));
+}
+function confirmGenerateWorksheet(){
+    const ids=[...document.querySelectorAll('.worksheet-folder-check:checked')].map(el=>el.value);
+    if(ids.length===0){alert("폴더를 하나 이상 선택하세요.");return;}
+    const mode=document.querySelector('input[name="worksheetMode"]:checked').value;
+    const isRandom=document.getElementById('worksheetRandomCheck').checked;
+    const includeAnswers=document.getElementById('worksheetAnswerCheck').checked;
+    const excludeMemorized=document.getElementById('worksheetExcludeMemorizedCheck').checked;
+    generateWorksheet(ids,mode,isRandom,includeAnswers,excludeMemorized);
+}
+function generateWorksheet(folderIds,mode,isRandom,includeAnswers,excludeMemorized){
+    const folders=folderIds.map(id=>folderTree.find(f=>f.id===id)).filter(Boolean);
+    if(folders.length===0)return;
+    const seen=new Set(); let list=[];
+    folderIds.forEach(id=>{ getWordsForFolderId(id).forEach(w=>{
+        if(seen.has(w.id))return;
+        if(excludeMemorized&&w.memorized)return;
+        seen.add(w.id);list.push(w);
+    }); });
+    if(list.length===0){alert(excludeMemorized?"암기되지 않은 단어가 없습니다.":"선택한 폴더에 단어가 없습니다.");return;}
+    let sorted=[...list];
+    if(isRandom){
+        for(let i=sorted.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [sorted[i],sorted[j]]=[sorted[j],sorted[i]]; }
+    }
+    const title=folders.map(f=>f.name).join(', ');
+    let theadHtml, rows;
+    if(mode==='spelling'){
+        theadHtml=`<th class="meaning-col">뜻</th><th>예문 (빈칸에 철자 쓰기)</th>`;
+        rows=sorted.map((w,i)=>{
+            const meaning=(w.meanings&&w.meanings.length>0)?w.meanings.join(' / '):'';
+            const exHtml=(w.examples&&w.examples.length>0)
+                ?w.examples.map(ex=>`<p class="ex ex-spell">${escapeHtml(blankOutWord(ex,w.word))}</p>`).join('')
+                :`<p class="ex empty">-</p>`;
+            return `<tr>
+                <td class="meaning-col"><span class="no">${i+1}.</span>${escapeHtml(meaning)}</td>
+                <td class="examples">${exHtml}</td>
+            </tr>`;
+        }).join('');
+    } else {
+        theadHtml=`<th class="word">단어</th><th>예문</th>`;
+        rows=sorted.map((w,i)=>{
+            const exHtml=(w.examples&&w.examples.length>0)
+                ?w.examples.map(ex=>`<p class="ex">${escapeHtml(ex)}</p>`).join('')
+                :`<p class="ex empty">-</p>`;
+            return `<tr>
+                <td class="word"><span class="no">${i+1}.</span>${escapeHtml(w.word)}</td>
+                <td class="examples">${exHtml}</td>
+            </tr>`;
+        }).join('');
+    }
+    const answerHtml=includeAnswers?`
+<div class="answer-page">
+<h1>정답 - ${escapeHtml(title)}</h1>
+<div class="sub">정답지 · 총 ${sorted.length}개</div>
+<table>
+<thead><tr><th class="word">단어</th><th>뜻</th></tr></thead>
+<tbody>
+${sorted.map((w,i)=>`<tr><td class="word"><span class="no">${i+1}.</span>${escapeHtml(w.word)}</td><td class="examples">${escapeHtml((w.meanings||[]).join(' / '))}</td></tr>`).join('')}
+</tbody>
+</table>
+</div>`:'';
+    const bodyHtml=`
+<h1>${escapeHtml(title)}</h1>
+<div class="sub">영단어 학습지 · 총 ${sorted.length}개${isRandom?' · 랜덤 출제':''}</div>
+<table>
+<thead><tr>${theadHtml}</tr></thead>
+<tbody>
+${rows}
+</tbody>
+</table>
+${answerHtml}`;
+    document.getElementById('worksheetViewBody').innerHTML=bodyHtml;
+    document.getElementById('worksheetViewOverlay').classList.remove('hidden');
+    document.getElementById('worksheetViewOverlay').scrollTop=0;
+    closeWorksheetModal();
+}
+
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body>
+</html>
